@@ -135,17 +135,18 @@ export default function LandingPage() {
           Veja como funciona
         </div>
         <div style={{
-          maxWidth: 960, margin: '0 auto', position: 'relative', paddingTop: '56.25%',
-          borderRadius: 'var(--radius)', overflow: 'hidden', background: 'var(--bg2)',
-          border: '1px solid var(--border)'
+          maxWidth: 960, margin: '0 auto', borderRadius: 'var(--radius)',
+          overflow: 'hidden', border: '1px solid var(--border)'
         }}>
-          <iframe
-            src="https://customer-k16ug8xgkfk7c611.cloudflarestream.com/4f1a14e57fc3ad43565490e8990d8a6d/iframe?poster=https%3A%2F%2Fcustomer-k16ug8xgkfk7c611.cloudflarestream.com%2F4f1a14e57fc3ad43565490e8990d8a6d%2Fthumbnails%2Fthumbnail.jpg%3Ftime%3D%26height%3D600"
-            loading="lazy"
-            style={{ border: 'none', position: 'absolute', top: 0, left: 0, height: '100%', width: '100%' }}
-            allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
-            allowFullScreen
-          />
+          <div style={{ aspectRatio: '16 / 9', background: 'var(--bg2)' }}>
+            <iframe
+              src="https://customer-k16ug8xgkfk7c611.cloudflarestream.com/4f1a14e57fc3ad43565490e8990d8a6d/iframe?poster=https%3A%2F%2Fcustomer-k16ug8xgkfk7c611.cloudflarestream.com%2F4f1a14e57fc3ad43565490e8990d8a6d%2Fthumbnails%2Fthumbnail.jpg%3Ftime%3D%26height%3D600"
+              loading="lazy"
+              style={{ border: 'none', display: 'block', width: '100%', height: '100%' }}
+              allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+              allowFullScreen
+            />
+          </div>
         </div>
       </div>
     </div>
