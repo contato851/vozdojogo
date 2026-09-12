@@ -42,8 +42,8 @@ export default function NotesScreen() {
     setMatch(m => ({ ...m, generalNotes: value }));
   };
 
-  const teamASelected = match.teamA.name && match.teamA.name !== 'TIME A';
-  const teamBSelected = match.teamB.name && match.teamB.name !== 'TIME B';
+  const teamASelected = !!match.teamA.name;
+  const teamBSelected = !!match.teamB.name;
   const canGenerate = teamASelected && teamBSelected && !match.aiNotesGenerated;
 
   const handleGenerate = async () => {

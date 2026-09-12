@@ -211,7 +211,7 @@ export default function SetupScreen() {
   const handleSaveLineup = async (tk: 'teamA' | 'teamB') => {
     const team = match[tk];
 
-    if (!team.name || team.name === 'TIME A' || team.name === 'TIME B') {
+    if (!team.name) {
       setLineupError('Selecione um time antes de salvar o elenco.');
       return;
     }
@@ -248,8 +248,8 @@ export default function SetupScreen() {
   };
 
   const hasLive = liveState && loadLive()?.matchId === match.id;
-  const teamASelected = match.teamA.name && match.teamA.name !== 'TIME A';
-  const teamBSelected = match.teamB.name && match.teamB.name !== 'TIME B';
+  const teamASelected = !!match.teamA.name;
+  const teamBSelected = !!match.teamB.name;
   const teamsSelected = teamASelected && teamBSelected;
   const noTeamSelected = !teamASelected && !teamBSelected;
 
