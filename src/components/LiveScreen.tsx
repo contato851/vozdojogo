@@ -163,7 +163,15 @@ export default function LiveScreen() {
       if (!prev) return prev;
       const team = { ...prev[tk], starters: [...prev[tk].starters] };
       const p = { ...team.starters[idx] };
-      p.yellowCards = ((p.yellowCards || 0) + 1) % 3;
+      const next = ((p.yellowCards || 0) + 1) % 3;
+      // Segundo amarelo = expulsão automática: some com os amarelos e
+      // acende o vermelho, em vez de acumular "2 amarelos + vermelho".
+      if (next === 2) {
+        p.yellowCards = 0;
+        p.redCard = true;
+      } else {
+        p.yellowCards = next;
+      }
       team.starters[idx] = p;
       return { ...prev, [tk]: team };
     });
