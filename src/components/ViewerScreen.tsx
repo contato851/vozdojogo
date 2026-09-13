@@ -249,7 +249,7 @@ export default function ViewerScreen() {
                       fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 14,
                       color: 'var(--text)', minWidth: 28
                     }}>{p.number}</span>
-                    <span style={{ fontWeight: 500 }}>{p.name}</span>
+                    <span style={{ fontWeight: 500, opacity: p.redCard ? 0.4 : 1 }}>{p.name}</span>
                     {(p.yellowCards || 0) > 0 && (
                       <span style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 10 }}>
                         <Square size={9} fill="var(--yellow-card)" stroke="none" />{(p.yellowCards || 0) > 1 ? `×${p.yellowCards}` : ''}

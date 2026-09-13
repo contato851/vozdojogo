@@ -722,7 +722,8 @@ function LiveTeamCard({ team, tk, openDropdown, setOpenDropdown, addYellow, togg
                 style={{
                   fontSize: 13, fontWeight: 600, flex: 1, whiteSpace: 'nowrap',
                   overflow: 'hidden', textOverflow: 'ellipsis',
-                  cursor: hasR ? 'pointer' : 'default'
+                  cursor: hasR ? 'pointer' : 'default',
+                  opacity: p.redCard ? 0.4 : 1
                 }}
               >{p.name}</span>
               {p.subIn && (
