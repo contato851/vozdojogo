@@ -119,6 +119,8 @@ export default function LiveScreen() {
 
   const tA = ls.teamA;
   const tB = ls.teamB;
+  const sidesFlipped = !!ls.fieldFlipped;
+  const flipSides = () => setLiveState(prev => prev ? { ...prev, fieldFlipped: !prev.fieldFlipped, fieldPos: {} } : prev);
 
   // Right-click to remove a goal doesn't exist on touch -- mobile gets a
   // generic "undo last action" button instead, covering cards/goals/subs.
@@ -534,9 +536,14 @@ export default function LiveScreen() {
       </div>
 
       {/* View toggle */}
-      <div style={{ display: 'flex', gap: 4, justifyContent: 'center', marginBottom: 10 }}>
+      <div style={{ display: 'flex', gap: 4, justifyContent: 'center', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
         <ViewBtn active={liveView === 'list'} onClick={() => setLiveView('list')}><List size={12} /> Lista</ViewBtn>
         <ViewBtn active={liveView === 'field'} onClick={() => setLiveView('field')}><Target size={12} /> Campo Tático</ViewBtn>
+        {liveView === 'list' && (
+          <button onClick={flipSides} className="btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 9, padding: '3px 10px' }}>
+            <ArrowLeftRight size={10} /> Inverter lados
+          </button>
+        )}
       </div>
 
       {liveView === 'field' ? (
@@ -546,8 +553,9 @@ export default function LiveScreen() {
           {/* Mobile: one team's lineup at a time, switched via tabs -- two
               full 11-player lists stacked would be an extremely long scroll */}
           <div style={{ display: 'flex', gap: 4, marginBottom: 10 }}>
-            <MobileTeamTab active={mobileTeamTab === 'teamA'} onClick={() => setMobileTeamTab('teamA')} team={tA} />
-            <MobileTeamTab active={mobileTeamTab === 'teamB'} onClick={() => setMobileTeamTab('teamB')} team={tB} />
+            {(sidesFlipped ? ['teamB', 'teamA'] : ['teamA', 'teamB'] as const).map(tk => (
+              <MobileTeamTab key={tk} active={mobileTeamTab === tk} onClick={() => setMobileTeamTab(tk)} team={tk === 'teamA' ? tA : tB} />
+            ))}
           </div>
           <div style={{ marginBottom: 10 }}>
             <LiveTeamCard team={mobileTeamTab === 'teamA' ? tA : tB} tk={mobileTeamTab} openDropdown={openDropdown} setOpenDropdown={setOpenDropdown}
@@ -556,20 +564,18 @@ export default function LiveScreen() {
         </>
       ) : (
         <div style={{ display: 'flex', gap: 14, marginBottom: 10 }}>
-          <div style={{ flex: 1 }}>
-            <LiveTeamCard team={tA} tk="teamA" openDropdown={openDropdown} setOpenDropdown={setOpenDropdown}
-              addYellow={addYellow} toggleRed={toggleRed} addGoal={addGoal} removeGoal={removeGoal} doSub={doSub} sortOrder={ls.sortOrder} />
-          </div>
-          <div style={{ flex: 1 }}>
-            <LiveTeamCard team={tB} tk="teamB" openDropdown={openDropdown} setOpenDropdown={setOpenDropdown}
-              addYellow={addYellow} toggleRed={toggleRed} addGoal={addGoal} removeGoal={removeGoal} doSub={doSub} sortOrder={ls.sortOrder} />
-          </div>
+          {(sidesFlipped ? ['teamB', 'teamA'] : ['teamA', 'teamB'] as const).map(tk => (
+            <div key={tk} style={{ flex: 1 }}>
+              <LiveTeamCard team={tk === 'teamA' ? tA : tB} tk={tk} openDropdown={openDropdown} setOpenDropdown={setOpenDropdown}
+                addYellow={addYellow} toggleRed={toggleRed} addGoal={addGoal} removeGoal={removeGoal} doSub={doSub} sortOrder={ls.sortOrder} />
+            </div>
+          ))}
         </div>
       )}
 
       {/* Banks */}
       <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 14, marginBottom: 12 }}>
-        {[tA, tB].map((t, i) => (
+        {(sidesFlipped ? [tB, tA] : [tA, tB]).map((t, i) => (
           <div key={i} style={{ flex: 1, background: 'var(--bg2)', borderRadius: 'var(--radius)', padding: '10px 12px', border: '1px solid var(--border)' }}>
             <div style={{ fontSize: 9, color: 'var(--text3)', letterSpacing: 1.5, fontWeight: 700, marginBottom: 6 }}>
               BANCO — {t.name} ({t.reserves.length})
