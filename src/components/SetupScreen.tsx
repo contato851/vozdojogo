@@ -7,7 +7,7 @@ import {
 import Logo from './Logo';
 import { useApp } from '../context/AppContext';
 import { FORMATIONS, FORMATION_KEYS } from '../data/formations';
-import { loadLive, makeEmpty } from '../data/store';
+import { loadLive, makeEmpty, sortByNumber, sortStartersByNumber } from '../data/store';
 import { useTeamLogo } from '../hooks/useTeamLogo';
 import { useIsMobile } from '../hooks/useIsMobile';
 import TeamPicker from './TeamPicker';
@@ -128,6 +128,14 @@ export default function SetupScreen() {
 
   const updateField = (field: string, value: string) => {
     setMatch(m => ({ ...m, [field]: value }));
+  };
+  const sortLineupsByNumber = () => {
+    setMatch(m => ({
+      ...m,
+      sortOrder: 'number',
+      teamA: { ...m.teamA, starters: sortStartersByNumber(m.teamA.starters), reserves: sortByNumber(m.teamA.reserves) },
+      teamB: { ...m.teamB, starters: sortStartersByNumber(m.teamB.starters), reserves: sortByNumber(m.teamB.reserves) },
+    }));
   };
   const updateTeam = (tk: 'teamA' | 'teamB', field: string, value: string) => {
     setMatch(m => ({ ...m, [tk]: { ...m[tk], [field]: value } }));
@@ -410,7 +418,7 @@ export default function SetupScreen() {
       }}>
         <span style={{ fontSize: 11, color: 'var(--text2)' }}>Ordenação da escalação:</span>
         <div style={{ display: 'flex', gap: 4 }}>
-          <button onClick={() => updateField('sortOrder', 'number')}
+          <button onClick={sortLineupsByNumber}
             className={match.sortOrder !== 'manual' ? 'btn-green' : 'btn-ghost'}
             style={{ fontSize: 11, padding: '4px 12px' }}>Por Número</button>
           <button onClick={() => updateField('sortOrder', 'manual')}
