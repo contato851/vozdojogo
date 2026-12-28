@@ -3,7 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { SubscriptionProvider, useSubscription } from './context/SubscriptionContext';
 import { AppProvider } from './context/AppContext';
 import TopBar from './components/TopBar';
-import GraceBanner from './components/GraceBanner';
+import RenewBanner from './components/RenewBanner';
 import LandingPage from './components/LandingPage';
 import LoginScreen from './components/LoginScreen';
 import ResetPasswordScreen from './components/ResetPasswordScreen';
@@ -15,6 +15,7 @@ import ViewerScreen from './components/ViewerScreen';
 import SettingsScreen from './components/SettingsScreen';
 import NotFound from './pages/NotFound';
 import DemoLayout from './components/DemoLayout';
+import { useIsMobile } from './hooks/useIsMobile';
 
 function LoadingScreen() {
   return (
@@ -31,6 +32,7 @@ function LoadingScreen() {
 function AppLayout() {
   const location = useLocation();
   const path = location.pathname;
+  const isMobile = useIsMobile();
 
   let content;
   if (path === '/notas') content = <NotesScreen />;
@@ -38,9 +40,10 @@ function AppLayout() {
   else content = <SetupScreen />;
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '16px 20px', minHeight: '100vh' }}>
+    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '16px 20px', minHeight: '100vh',
+      paddingBottom: isMobile ? 'calc(84px + env(safe-area-inset-bottom))' : 16 }}>
       <TopBar />
-      <GraceBanner />
+      <RenewBanner />
       {content}
     </div>
   );

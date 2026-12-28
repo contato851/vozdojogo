@@ -56,7 +56,6 @@ function DemoTopBar() {
             <Radio size={18} /> Ao Vivo
           </TabBtn>
         </div>
-        <div style={{ height: 64 }} />
       </>
     );
   }
@@ -145,8 +144,10 @@ function NavBtn({ active, onClick, children }: { active: boolean; onClick: () =>
 }
 
 function DemoShell({ children }: { children: React.ReactNode }) {
+  const isMobile = useIsMobile();
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '16px 20px', minHeight: '100vh' }}>
+    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '16px 20px', minHeight: '100vh',
+      paddingBottom: isMobile ? 'calc(84px + env(safe-area-inset-bottom))' : 16 }}>
       <DemoTopBar />
       {children}
     </div>

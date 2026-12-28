@@ -25,3 +25,11 @@ dist-ssr
 
 # Supabase CLI local state
 supabase/.temp/
+
+# Segredos e mapas de código nunca vão para o repositório
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.map

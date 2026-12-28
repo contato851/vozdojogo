@@ -57,10 +57,7 @@ export default function TopBar() {
           <TabBtn active={path === '/ao-vivo'} onClick={goLive} color="var(--red)">
             <Radio size={18} /> Ao Vivo
           </TabBtn>
-        </div>
-        {/* Spacer so content isn't hidden behind the fixed tab bar */}
-        <div style={{ height: 64 }} />
-      </>
+        </div>      </>
     );
   }
 

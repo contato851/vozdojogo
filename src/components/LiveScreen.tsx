@@ -7,9 +7,10 @@ import {
 import { useApp } from '../context/AppContext';
 import { LiveTeam, Player, LiveState } from '../data/types';
 import { FORMATIONS } from '../data/formations';
-import { formatClock, getClockElapsed, getClockMinute, sortStartersByNumber } from '../data/store';
+import { formatClock, getClockElapsed, getClockMinute, sortStartersByNumber, teamScore, restoreSnapshot } from '../data/store';
 import { useTeamLogo } from '../hooks/useTeamLogo';
 import { useIsMobile } from '../hooks/useIsMobile';
+import { useWakeLock } from '../hooks/useWakeLock';
 import {
   createBroadcast, updateBroadcastState, stopBroadcast,
   getCurrentShareCode, getCurrentBroadcastId, setCurrentBroadcast
@@ -49,6 +50,26 @@ export default function LiveScreen() {
   const [canUndo, setCanUndo] = useState(false);
 
   const ls = liveState;
+  useWakeLock();
+
+  const undo = useCallback(() => {
+    const last = undoStackRef.current.pop();
+    if (!last) return;
+    setLiveState(current => current ? restoreSnapshot(current, last) : last);
+    setCanUndo(undoStackRef.current.length > 0);
+  }, [setLiveState]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement)?.closest('input, textarea, select');
+      if (!typing && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undo]);
 
   // Clock tick
   useEffect(() => {
@@ -122,20 +143,10 @@ export default function LiveScreen() {
   const sidesFlipped = !!ls.fieldFlipped;
   const flipSides = () => setLiveState(prev => prev ? { ...prev, fieldFlipped: !prev.fieldFlipped, fieldPos: {} } : prev);
 
-  // Right-click to remove a goal doesn't exist on touch -- mobile gets a
-  // generic "undo last action" button instead, covering cards/goals/subs.
   const pushUndo = () => {
     undoStackRef.current.push(ls);
     if (undoStackRef.current.length > 20) undoStackRef.current.shift();
     setCanUndo(true);
-  };
-
-  const undo = () => {
-    const last = undoStackRef.current.pop();
-    if (last) {
-      setLiveState(last);
-      setCanUndo(undoStackRef.current.length > 0);
-    }
   };
 
   const toggleClock = () => {
@@ -205,6 +216,18 @@ export default function LiveScreen() {
     });
   };
 
+  const addOwnGoal = (tk: 'teamA' | 'teamB', idx: number) => {
+    pushUndo();
+    setLiveState(prev => {
+      if (!prev) return prev;
+      const p = prev[tk].starters[idx];
+      const credited: 'teamA' | 'teamB' = tk === 'teamA' ? 'teamB' : 'teamA';
+      const goal = { team: credited, playerName: p.name, playerNumber: p.number, minute: getClockMinute(prev.clock), ownGoal: true };
+      return { ...prev, goalLog: [...prev.goalLog, goal] };
+    });
+    setOpenDropdown(null);
+  };
+
   const removeGoal = (tk: 'teamA' | 'teamB', idx: number) => {
     if ((ls[tk].starters[idx].goals || 0) <= 0) return;
     pushUndo();
@@ -217,7 +240,7 @@ export default function LiveScreen() {
       team.starters[idx] = p;
       const goalLog = [...prev.goalLog];
       let lastIdx = -1;
-      for (let i = goalLog.length - 1; i >= 0; i--) { if (goalLog[i].team === tk && goalLog[i].playerName === p.name) { lastIdx = i; break; } }
+      for (let i = goalLog.length - 1; i >= 0; i--) { if (!goalLog[i].ownGoal && goalLog[i].team === tk && goalLog[i].playerName === p.name) { lastIdx = i; break; } }
       if (lastIdx >= 0) goalLog.splice(lastIdx, 1);
       return { ...prev, [tk]: team, goalLog };
     });
@@ -256,8 +279,8 @@ export default function LiveScreen() {
     setOpenDropdown(null);
   };
 
-  const goalsA = tA.starters.reduce((s, p) => s + (p.goals || 0), 0) + tA.subsOut.reduce((s, p) => s + (p.goals || 0), 0);
-  const goalsB = tB.starters.reduce((s, p) => s + (p.goals || 0), 0) + tB.subsOut.reduce((s, p) => s + (p.goals || 0), 0);
+  const goalsA = teamScore(ls, 'teamA');
+  const goalsB = teamScore(ls, 'teamB');
   const totalSubs = tA.subsOut.length + tB.subsOut.length;
   const goalLog = ls.goalLog || [];
   const clk = ls.clock;
@@ -354,7 +377,7 @@ export default function LiveScreen() {
             <div style={{ flex: 1, textAlign: 'center' }}>
               {goalLog.map((g, i) => ({ g, i })).filter(({ g }) => g.team === 'teamA').map(({ g, i }) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 11, color: 'var(--text2)', lineHeight: 1.6 }}>
-                  ⚽ <strong style={{ color: 'var(--text)' }}>{g.playerName}</strong>
+                  ⚽ <strong style={{ color: 'var(--text)' }}>{g.playerName}</strong>{g.ownGoal && ' (contra)'}
                   {editingGoal === i ? (
                     <input
                       autoFocus type="number" min={0} value={editMinuteValue}
@@ -380,7 +403,7 @@ export default function LiveScreen() {
             <div style={{ flex: 1, textAlign: 'center' }}>
               {goalLog.map((g, i) => ({ g, i })).filter(({ g }) => g.team === 'teamB').map(({ g, i }) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 11, color: 'var(--text2)', lineHeight: 1.6 }}>
-                  ⚽ <strong style={{ color: 'var(--text)' }}>{g.playerName}</strong>
+                  ⚽ <strong style={{ color: 'var(--text)' }}>{g.playerName}</strong>{g.ownGoal && ' (contra)'}
                   {editingGoal === i ? (
                     <input
                       autoFocus type="number" min={0} value={editMinuteValue}
@@ -457,6 +480,15 @@ export default function LiveScreen() {
             </>
           )}
           <button
+            onClick={undo}
+            disabled={!canUndo}
+            title="Desfazer o último lance (Ctrl ou Cmd + Z)"
+            className="btn-ghost"
+            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, padding: '6px 16px', opacity: canUndo ? 1 : 0.5, cursor: canUndo ? 'pointer' : 'default' }}
+          >
+            <Undo2 size={13} /> Desfazer
+          </button>
+          <button
             onClick={toggleFullscreen}
             style={{
               display: 'flex', alignItems: 'center', gap: 6,
@@ -525,12 +557,12 @@ export default function LiveScreen() {
         {liveView === 'field' ? (
           'Visualização tática · Eventos e substituições na vista Lista'
         ) : isMobile ? (
-          'Para substituir, clique no nome do jogador.'
+          'Toque no nome do jogador para substituir ou marcar gol contra.'
         ) : (
           <>
             <Square size={9} fill="var(--yellow-card)" stroke="none" style={{ display: 'inline', verticalAlign: 'middle' }} />{' '}
             <Square size={9} fill="var(--red)" stroke="none" style={{ display: 'inline', verticalAlign: 'middle' }} />{' '}
-            ⚽ Ícones para marcar eventos · Nome ou <ChevronsUpDown size={10} style={{ display: 'inline', verticalAlign: 'middle' }} /> para substituir · Clique direito no ⚽ remove gol
+            ⚽ Ícones para marcar eventos · Nome ou <ChevronsUpDown size={10} style={{ display: 'inline', verticalAlign: 'middle' }} /> para substituir ou marcar gol contra · Clique direito no ⚽ remove gol
           </>
         )}
       </div>
@@ -559,7 +591,7 @@ export default function LiveScreen() {
           </div>
           <div style={{ marginBottom: 10 }}>
             <LiveTeamCard team={mobileTeamTab === 'teamA' ? tA : tB} tk={mobileTeamTab} openDropdown={openDropdown} setOpenDropdown={setOpenDropdown}
-              addYellow={addYellow} toggleRed={toggleRed} addGoal={addGoal} removeGoal={removeGoal} doSub={doSub} sortOrder={ls.sortOrder} />
+              addYellow={addYellow} toggleRed={toggleRed} addGoal={addGoal} addOwnGoal={addOwnGoal} removeGoal={removeGoal} doSub={doSub} sortOrder={ls.sortOrder} />
           </div>
         </>
       ) : (
@@ -567,7 +599,7 @@ export default function LiveScreen() {
           {(sidesFlipped ? ['teamB', 'teamA'] : ['teamA', 'teamB'] as const).map(tk => (
             <div key={tk} style={{ flex: 1 }}>
               <LiveTeamCard team={tk === 'teamA' ? tA : tB} tk={tk} openDropdown={openDropdown} setOpenDropdown={setOpenDropdown}
-                addYellow={addYellow} toggleRed={toggleRed} addGoal={addGoal} removeGoal={removeGoal} doSub={doSub} sortOrder={ls.sortOrder} />
+                addYellow={addYellow} toggleRed={toggleRed} addGoal={addGoal} addOwnGoal={addOwnGoal} removeGoal={removeGoal} doSub={doSub} sortOrder={ls.sortOrder} />
             </div>
           ))}
         </div>
@@ -624,7 +656,7 @@ export default function LiveScreen() {
               <div style={{ display: 'flex', gap: 16 }}>
                 {[tA, tB].filter(t => t.subsOut.length > 0).map((t, i) => (
                   <div key={i} style={{ flex: 1 }}>
-                    <div style={{ fontSize: 11, color: t.accent, fontWeight: 700, marginBottom: 4 }}>{t.name}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text)', fontWeight: 700, marginBottom: 4 }}>{t.name}</div>
                     {t.subsOut.map((p, j) => (
                       <div key={j} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '3px 0', fontSize: 11, color: 'var(--text2)' }}>
                         <ArrowDown size={11} color="var(--red)" />
@@ -672,12 +704,13 @@ export default function LiveScreen() {
 }
 
 /* ── Live Team Card (List View) ── */
-function LiveTeamCard({ team, tk, openDropdown, setOpenDropdown, addYellow, toggleRed, addGoal, removeGoal, doSub, sortOrder }: {
+function LiveTeamCard({ team, tk, openDropdown, setOpenDropdown, addYellow, toggleRed, addGoal, addOwnGoal, removeGoal, doSub, sortOrder }: {
   team: LiveTeam; tk: 'teamA' | 'teamB';
   openDropdown: string | null; setOpenDropdown: (v: string | null) => void;
   addYellow: (tk: 'teamA' | 'teamB', i: number) => void;
   toggleRed: (tk: 'teamA' | 'teamB', i: number) => void;
   addGoal: (tk: 'teamA' | 'teamB', i: number) => void;
+  addOwnGoal: (tk: 'teamA' | 'teamB', i: number) => void;
   removeGoal: (tk: 'teamA' | 'teamB', i: number) => void;
   doSub: (tk: 'teamA' | 'teamB', si: number, ri: number) => void;
   sortOrder: string;
@@ -700,13 +733,12 @@ function LiveTeamCard({ team, tk, openDropdown, setOpenDropdown, addYellow, togg
         {team.coach && (
           <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ fontSize: 9, letterSpacing: 1.5, color: 'var(--text3)', fontWeight: 700 }}>TÉCNICO:</span>
-            <span style={{ color: team.accent, fontSize: 12, fontWeight: 600 }}>{team.coach}</span>
+            <span style={{ color: 'var(--text)', fontSize: 12, fontWeight: 600 }}>{team.coach}</span>
           </div>
         )}
         {team.starters.map((p, idx) => {
           const did = `${side}-${idx}`;
           const isOpen = openDropdown === did;
-          const hasR = team.reserves.length > 0;
           const yc = (p.yellowCards || 0);
 
           return (
@@ -732,11 +764,11 @@ function LiveTeamCard({ team, tk, openDropdown, setOpenDropdown, addYellow, togg
                 )}
               </span>
               <span
-                onClick={e => { e.stopPropagation(); if (hasR) setOpenDropdown(isOpen ? null : did); }}
+                onClick={e => { e.stopPropagation(); setOpenDropdown(isOpen ? null : did); }}
                 style={{
                   fontSize: 13, fontWeight: 600, flex: 1, whiteSpace: 'nowrap',
                   overflow: 'hidden', textOverflow: 'ellipsis',
-                  cursor: hasR ? 'pointer' : 'default',
+                  cursor: 'pointer',
                   opacity: p.redCard ? 0.4 : 1
                 }}
               >{p.name}</span>
@@ -760,12 +792,10 @@ function LiveTeamCard({ team, tk, openDropdown, setOpenDropdown, addYellow, togg
                   ⚽{(p.goals || 0) > 0 && <span className="ev-count">{p.goals}</span>}
                 </EvBtn>
               </div>
-              {hasR && (
-                <span
-                  onClick={e => { e.stopPropagation(); setOpenDropdown(isOpen ? null : did); }}
-                  style={{ display: 'flex', color: isOpen ? 'var(--green)' : 'var(--text3)', marginLeft: 4, flexShrink: 0, cursor: 'pointer', transition: 'color .2s' }}
-                ><ChevronsUpDown size={15} /></span>
-              )}
+              <span
+                onClick={e => { e.stopPropagation(); setOpenDropdown(isOpen ? null : did); }}
+                style={{ display: 'flex', color: isOpen ? 'var(--green)' : 'var(--text3)', marginLeft: 4, flexShrink: 0, cursor: 'pointer' }}
+              ><ChevronsUpDown size={15} /></span>
 
               {/* Dropdown */}
               {isOpen && (
@@ -784,6 +814,12 @@ function LiveTeamCard({ team, tk, openDropdown, setOpenDropdown, addYellow, togg
                   }}>
                     <RefreshCw size={10} /> Substituir <strong style={{ color: 'var(--text)' }}>{p.name}</strong> por:
                   </div>
+                  <button
+                    onClick={() => addOwnGoal(tk, idx)}
+                    style={{ width: '100%', textAlign: 'left', padding: '10px 12px', background: 'transparent', border: 'none', borderBottom: '1px solid var(--border)', color: 'var(--text)', fontSize: 13, fontWeight: 600, fontFamily: 'var(--font-body)', cursor: 'pointer' }}
+                  >
+                    ⚽ Marcar gol contra de {p.name}
+                  </button>
                   {team.reserves.map((r, ri) => (
                     <div key={r.id} onClick={() => doSub(tk, idx, ri)} style={{
                       display: 'flex', alignItems: 'center', padding: '8px 12px', cursor: 'pointer',

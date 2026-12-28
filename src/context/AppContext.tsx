@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Match, LiveState, SavedLive, Player } from '../data/types';
+import { Match, LiveState, SavedLive, Player, Team, LiveTeam } from '../data/types';
 import {
   genId, newMatchData, saveMatches as saveMatchesToLS, loadMatches, saveLive as saveLiveToLS,
   loadLive, clearLive as clearLiveLS, sortByNumber, sortStartersByNumber, initPlayerEvents, getClockElapsed, getClockMinute

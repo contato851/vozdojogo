@@ -38,7 +38,6 @@ export interface Match {
   commentator1: string;
   commentator2: string;
   generalNotes: string;
-  aiNotesGenerated: boolean;
   sortOrder: 'number' | 'manual';
   teamA: Team;
   teamB: Team;
@@ -49,6 +48,8 @@ export interface GoalEntry {
   playerName: string;
   playerNumber: string;
   minute: number;
+  /** Gol contra: `team` é quem ganha o ponto; o nome é de um jogador do outro time. */
+  ownGoal?: boolean;
 }
 
 export interface SubstitutedPlayer extends Player {

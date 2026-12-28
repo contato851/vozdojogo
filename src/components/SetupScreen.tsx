@@ -179,7 +179,6 @@ export default function SetupScreen() {
       const { starters, reserves } = buildLineupFromPlayers(tk, team.customPlayers);
       setMatch(m => ({
         ...m,
-        aiNotesGenerated: false,
         [tk]: {
           ...m[tk],
           name: team.name,
@@ -201,7 +200,6 @@ export default function SetupScreen() {
 
     setMatch(m => ({
       ...m,
-      aiNotesGenerated: false,
       [tk]: {
         ...m[tk],
         name: team.name,
@@ -667,7 +665,7 @@ export default function SetupScreen() {
                   {team.coach && (
                     <div style={{ padding: '8px 0 0', borderTop: '1px solid var(--border)', marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span style={{ fontSize: 9, letterSpacing: 1.5, color: 'var(--text3)', fontWeight: 700 }}>TÉCNICO:</span>
-                      <span style={{ color: hasTeam ? team.accent : 'var(--text)', fontSize: 12, fontWeight: 600 }}>{team.coach}</span>
+                      <span style={{ color: 'var(--text)', fontSize: 12, fontWeight: 600 }}>{team.coach}</span>
                     </div>
                   )}
                 </div>

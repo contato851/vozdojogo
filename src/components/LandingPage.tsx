@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Users, Target, Activity } from 'lucide-react';
 import Logo from './Logo';
 import LoginScreen from './LoginScreen';
-import heroNarrador from '../assets/hero-narrador.png';
+import heroNarrador from '../assets/hero-narrador.jpg';
+import { PRICE_LABEL } from '../data/plan';
 
 const FEATURES = [
   {
@@ -66,7 +67,7 @@ export default function LandingPage() {
         }}>
           <div>
             <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 10 }}>
-              Já tem uma assinatura?
+              Já tem acesso?
             </div>
             <button
               onClick={() => goToAuth('login')}
@@ -81,7 +82,7 @@ export default function LandingPage() {
           </div>
           <div>
             <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 10 }}>
-              Pronto pra subir de nível?
+              {PRICE_LABEL} por 1 ano, sem mensalidade
             </div>
             <button
               onClick={() => goToAuth('signup')}
@@ -92,9 +93,15 @@ export default function LandingPage() {
                 cursor: 'pointer', fontFamily: 'var(--font-body)', fontWeight: 700
               }}
             >
-              QUERO ASSINAR
+              QUERO MEU ACESSO
             </button>
           </div>
+        </div>
+
+        <div style={{ marginTop: 24 }}>
+          <a href="/demo/escalacao" style={{ color: 'var(--text2)', fontSize: 14, textUnderlineOffset: 3 }}>
+            Testar a demonstração sem cadastro
+          </a>
         </div>
 
         <div style={{

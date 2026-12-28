@@ -10,6 +10,24 @@ interface Props {
   onCancel: () => void;
 }
 
+const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+
+// Redesenha o logo em PNG de até 512 px: só passa o que é imagem de verdade,
+// sem os dados escondidos da foto (local, aparelho).
+async function redraw(file: File): Promise<Blob | null> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  } catch {
+    return null;
+  }
+}
+
 export default function CustomTeamEditor({ team, onSave, onCancel }: Props) {
   const { user } = useAuth();
   const [name, setName] = useState(team?.name || '');
@@ -22,18 +40,32 @@ export default function CustomTeamEditor({ team, onSave, onCancel }: Props) {
   );
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [logoError, setLogoError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
+    setLogoError(null);
+    if (!LOGO_TYPES.includes(file.type) || file.size > 2 * 1024 * 1024) {
+      setLogoError('Use uma imagem PNG, JPG, WEBP ou GIF de até 2 MB.');
+      e.target.value = '';
+      return;
+    }
     setUploading(true);
-    const ext = file.name.split('.').pop();
-    const path = `${user.id}/${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('team-logos').upload(path, file, { upsert: true });
+    const image = await redraw(file);
+    if (!image) {
+      setLogoError('Esse arquivo não é uma imagem válida.');
+      setUploading(false);
+      return;
+    }
+    const path = `${user.id}/${crypto.randomUUID()}.png`;
+    const { error } = await supabase.storage.from('team-logos').upload(path, image, { contentType: 'image/png' });
     if (!error) {
       const { data } = supabase.storage.from('team-logos').getPublicUrl(path);
       setLogoUrl(data.publicUrl);
+    } else {
+      setLogoError('Não foi possível enviar o logo.');
     }
     setUploading(false);
   };
@@ -112,7 +144,8 @@ export default function CustomTeamEditor({ team, onSave, onCancel }: Props) {
       {/* Logo Upload */}
       <div>
         <label style={labelStyle}>Logo do Time (opcional)</label>
-        <input ref={fileInputRef} type="file" accept="image/*" onChange={handleLogoUpload}
+        {logoError && <div style={{ color: 'var(--red)', fontSize: 12, marginBottom: 6 }}>{logoError}</div>}
+        <input ref={fileInputRef} type="file" accept={LOGO_TYPES.join(',')} onChange={handleLogoUpload}
           style={{ display: 'none' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {logoUrl && (

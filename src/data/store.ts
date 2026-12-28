@@ -34,7 +34,6 @@ export function newMatchData(): Match {
     stadium: '', referee: '', assistant1: '', assistant2: '', var_ref: '', fourthReferee: '',
     reporter: '', commentator1: '', commentator2: '',
     generalNotes: '',
-    aiNotesGenerated: false,
     sortOrder: 'number',
     teamA: { name: '', coach: '', color: '#0a5c36', accent: '#ffd740', formation: '4-4-2', starters: makeEmpty(11, 'a-s'), reserves: makeEmpty(12, 'a-r'), unlisted: [], curiosities: '' },
     teamB: { name: '', coach: '', color: '#cc0000', accent: '#ffd740', formation: '4-4-2', starters: makeEmpty(11, 'b-s'), reserves: makeEmpty(12, 'b-r'), unlisted: [], curiosities: '' },
@@ -83,6 +82,22 @@ export function getClockElapsed(clock: { running: boolean; elapsed: number; star
 
 export function getClockMinute(clock: { running: boolean; elapsed: number; startedAt: number | null }): number {
   return Math.floor(getClockElapsed(clock) / 60000);
+}
+
+export function teamScore(live: LiveState, tk: 'teamA' | 'teamB'): number {
+  const own = live.goalLog.filter(g => g.team === tk && g.ownGoal).length;
+  return [...live[tk].starters, ...live[tk].subsOut].reduce((sum, p) => sum + (p.goals || 0), own);
+}
+
+// Desfazer volta lances, mas nunca mexe no cronômetro nem na posição na tela.
+export function restoreSnapshot(current: LiveState, snapshot: LiveState): LiveState {
+  return {
+    ...snapshot,
+    clock: current.clock,
+    fieldFlipped: current.fieldFlipped,
+    fieldPos: current.fieldPos,
+    sortOrder: current.sortOrder,
+  };
 }
 
 export function initPlayerEvents(players: Player[]): Player[] {

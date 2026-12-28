@@ -77,36 +77,24 @@ export function setCurrentBroadcast(id: string, code: string) {
 }
 
 export async function fetchBroadcast(shareCode: string) {
-  const { data, error } = await supabase
-    .from('live_broadcasts')
-    .select('*')
-    .eq('share_code', shareCode)
-    .eq('is_active', true)
-    .single();
-
+  const { data, error } = await supabase.rpc('get_broadcast', { p_code: shareCode });
   if (error) throw error;
-  return data;
+  return data?.[0] ?? null;
 }
 
-export function subscribeToBroadcast(shareCode: string, onUpdate: (state: any, matchData: any) => void) {
-  const channel = supabase
-    .channel(`broadcast-${shareCode}`)
-    .on(
-      'postgres_changes',
-      {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'live_broadcasts',
-        filter: `share_code=eq.${shareCode}`,
-      },
-      (payload) => {
-        const row = payload.new as any;
-        onUpdate(row.state, row.match_data);
-      }
-    )
-    .subscribe();
-
-  return () => {
-    supabase.removeChannel(channel);
-  };
+// Consulta a cada poucos segundos: aguenta internet instável de estádio melhor
+// que uma conexão aberta, e não exige deixar as transmissões legíveis por todos.
+export function subscribeToBroadcast(
+  shareCode: string,
+  onUpdate: (state: unknown, matchData: unknown) => void,
+  onEnd: () => void,
+) {
+  const timer = window.setInterval(async () => {
+    try {
+      const row = await fetchBroadcast(shareCode);
+      if (row) onUpdate(row.state, row.match_data);
+      else onEnd();
+    } catch { /* sem rede: tenta de novo no próximo ciclo */ }
+  }, 3000);
+  return () => window.clearInterval(timer);
 }

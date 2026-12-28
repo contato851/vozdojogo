@@ -50,6 +50,7 @@ export default function ViewerScreen() {
     const init = async () => {
       try {
         const data = await fetchBroadcast(shareCode);
+        if (!data) throw new Error('encerrada');
         setLiveState(data.state as unknown as LiveState);
         setMatchData(data.match_data);
         setLoading(false);
@@ -57,6 +58,9 @@ export default function ViewerScreen() {
         unsub = subscribeToBroadcast(shareCode, (state, match) => {
           setLiveState(state as unknown as LiveState);
           setMatchData(match);
+        }, () => {
+          setLiveState(null);
+          setError('Esta transmissão foi encerrada.');
         });
       } catch (err: any) {
         setError('Transmissão não encontrada ou encerrada.');
@@ -301,7 +305,7 @@ export default function ViewerScreen() {
                 {team?.coach && (
                   <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px solid var(--border)', fontSize: 10 }}>
                     <span style={{ color: 'var(--text3)', fontWeight: 700, letterSpacing: 1 }}>TÉCNICO: </span>
-                    <span style={{ color: team?.accent || 'var(--text)' }}>{team.coach}</span>
+                    <span style={{ color: 'var(--text)' }}>{team.coach}</span>
                   </div>
                 )}
               </div>
@@ -325,7 +329,7 @@ export default function ViewerScreen() {
               textAlign: g.team === 'teamA' ? 'left' : 'right'
             }}>
               <span style={{ color: 'var(--green)', fontWeight: 700, marginRight: 6 }}>{g.minute}'</span>
-              {g.playerNumber} {g.playerName}
+              {g.playerNumber} {g.playerName}{g.ownGoal && ' (contra)'}
             </div>
           ))}
         </div>
