@@ -133,10 +133,53 @@ const WIKI_TITLES: Record<string, string> = {
   'FREIPAULISTANO': 'Associação Desportiva Freipaulistano',
   'JUVENTUS-SP': 'Clube Atlético Juventus',
   'BATALHÃO': 'Batalhão Futebol Clube',
+  'ADESG': 'Associação Desportiva Senador Guiomard',
+  'ALTOS': 'Associação Atlética de Altos',
+  'ASA': 'Agremiação Sportiva Arapiraquense',
+  'ATLÉTICO-PB': 'Atlético Cajazeirense de Desportos',
+  'BATAGUASSU': 'Associação Atlética Bataguassu',
+  'BRASIL-RS': 'Grêmio Esportivo Brasil',
+  'CAXIAS': 'Sociedade Esportiva e Recreativa Caxias do Sul',
+  'CORITIBA': 'Coritiba Foot Ball Club',
+  'CORURIPE': 'Associação Atlética Coruripe',
+  'DESPORTIVA': 'Desportiva Ferroviária',
+  'FERROVIÁRIO': 'Ferroviário Atlético Clube (Ceará)',
+  'FORTE FC': 'Forte Futebol Clube',
+  'FOZ DO IGUAÇU': 'Foz do Iguaçu Futebol Clube',
+  'GAS-RR': 'Grêmio Atlético Sampaio',
+  'GUARANY DE BAGÉ': 'Guarany Futebol Clube (Bagé)',
+  'INDEPENDÊNCIA-AC': 'Independência Futebol Clube',
+  'NOVA MUTUM': 'Nova Mutum Esporte Clube',
+  'OEIRENSE': 'Oeiras Atlético Clube',
+  'PORTO-BA': 'Porto Sport Club',
+  'PORTUGUESA-RJ': 'Associação Atlética Portuguesa (Rio de Janeiro)',
+  'POTIGUAR-RN': 'Associação Cultural e Desportiva Potiguar',
+  'REAL NOROESTE': 'Real Noroeste Capixaba Futebol Clube',
+  'RIO BRANCO-AC': 'Rio Branco Football Club',
+  'RIO BRANCO-ES': 'Rio Branco Atlético Clube',
+  'RONDONIENSE': 'Rondoniense Social Clube',
+  'SANTA CRUZ DE NATAL': 'Santa Cruz Futebol Clube (Rio Grande do Norte)',
+  'SÃO JOSÉ-AP': 'Sociedade Esportiva e Recreativa São José',
+  'SÃO RAIMUNDO-PA': 'São Raimundo Esporte Clube',
+  'SÃO RAIMUNDO-RR': 'São Raimundo Esporte Clube (Roraima)',
+  'SERRA BRANCA': 'Serra Branca Esporte Clube',
+  'URT': 'União Recreativa dos Trabalhadores',
 };
+
+// Sem página própria na Wikipédia: a busca por texto trazia o escudo de outro
+// clube (ou uma foto). Melhor não mostrar nada do que mostrar errado.
+const NO_CREST = new Set([
+  'CRUZEIRO-AL',
+  'GUARAÍ',
+  'GUARANY',
+  'LAGUNA',
+  'SPORT SINOP',
+  'REAL-RR',
+]);
 
 // undefined = a consulta falhou; não guardar, para tentar de novo depois.
 async function fetchWikiLogo(teamName: string): Promise<string | null | undefined> {
+  if (NO_CREST.has(teamName)) return null;
   const searchTerm = WIKI_OVERRIDES[teamName] || teamName;
   const searchQuery = WIKI_OVERRIDES[teamName] ? searchTerm : `${searchTerm} futebol clube`;
   
