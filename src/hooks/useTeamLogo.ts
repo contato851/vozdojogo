@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 
 // Bumped to v2 to invalidate a wrong cached logo for ATHLETIC CLUB (was
 // resolving to Athletic Club de Bilbao instead of the Minas Gerais club).
-const CACHE_KEY = 'vdj-team-logos-v2';
+const CACHE_KEY = 'vdj-team-logos-v3';
 
 // Wikipedia search terms for clubs that need special mapping
 const WIKI_OVERRIDES: Record<string, string> = {
@@ -86,23 +86,76 @@ function setLogoCache(cache: Record<string, string | null>) {
 }
 
 // In-flight requests to avoid duplicates
-const pendingRequests: Record<string, Promise<string | null>> = {};
+const pendingRequests: Record<string, Promise<string | null | undefined>> = {};
 
-async function fetchWikiLogo(teamName: string): Promise<string | null> {
+// Clubes em que a busca por texto poderia trazer outra página: usa o título exato.
+const WIKI_TITLES: Record<string, string> = {
+  'PLÁCIDO DE CASTRO': 'Plácido de Castro Futebol Clube',
+  'SPORTING-AL': 'Sporting Futebol Clube',
+  'FAST': 'Nacional Fast Clube',
+  'PORTUGUESA-AP': 'Portuguesa de Desporto do Amapá',
+  'RIO NORTE': 'Rio Norte Futebol Clube',
+  'FEIRA FORTE': 'Feira Forte Club',
+  'FLUMINENSE DE FEIRA': 'Fluminense de Feira Futebol Clube',
+  'SSA': 'SSA Futebol Clube',
+  'ICASA': 'Associação Desportiva Recreativa Cultural Icasa',
+  'ITAPIPOCA': 'Itapipoca Esporte Clube',
+  'CANAÃ-DF': 'Canaã Esporte Clube',
+  'TAGUATINGA': 'Taguatinga Esporte Clube',
+  'ESTRELA DO NORTE': 'Estrela do Norte Futebol Clube',
+  'LINHARES FC': 'Linhares Futebol Clube',
+  'AGRO': 'Agro Esporte Clube',
+  'GOIANÉSIA': 'Goianésia Esporte Clube',
+  'RIO VERDE-GO': 'Esporte Clube Rio Verde',
+  'ARAIOSES': 'Araioses Futebol Clube',
+  'LAGO VERDE': 'Lago Verde Esporte Clube',
+  'CACERENSE': 'Cacerense Esporte Clube',
+  'SINOP': 'Sinop Futebol Clube',
+  'CRA': 'Clube de Regatas Aquidauana',
+  'COMERCIAL-MS': 'Esporte Clube Comercial (Mato Grosso do Sul)',
+  'MISTO-MS': 'Misto Esporte Clube',
+  'DEMOCRATA-SL': 'Democrata Futebol Clube',
+  'MINAS DO SUL': 'Minas do Sul Esporte Clube',
+  'IZABELENSE': 'Atlético Clube Izabelense',
+  'URUMAJÓ': 'Urumajó Futebol Clube',
+  'ATLÉTICO SANTA RITA': 'Atlético Clube Santa Rita',
+  'CRUZEIRO-PB': 'Cruzeiro Esporte Clube (Paraíba)',
+  'PARANAVAÍ': 'Atlético Clube Paranavaí',
+  'ÍBIS': 'Íbis Sport Club',
+  'PETROLINA': 'Petrolina Social Futebol Clube',
+  'FLAMENGO-PI': 'Esporte Clube Flamengo',
+  'AMERICANO': 'Americano Futebol Clube',
+  'SAMPAIO CORRÊA-RJ': 'Sampaio Corrêa Futebol e Esporte',
+  'ROLIM DE MOURA': 'Rolim de Moura Esporte Clube',
+  'VILHENA': 'Vilhena Esporte Clube',
+  'PASSO FUNDO': 'Esporte Clube Passo Fundo',
+  'MARUINENSE': 'Centro Sportivo Maruinense',
+  'FREIPAULISTANO': 'Associação Desportiva Freipaulistano',
+  'JUVENTUS-SP': 'Clube Atlético Juventus',
+  'BATALHÃO': 'Batalhão Futebol Clube',
+};
+
+// undefined = a consulta falhou; não guardar, para tentar de novo depois.
+async function fetchWikiLogo(teamName: string): Promise<string | null | undefined> {
   const searchTerm = WIKI_OVERRIDES[teamName] || teamName;
   const searchQuery = WIKI_OVERRIDES[teamName] ? searchTerm : `${searchTerm} futebol clube`;
   
+  const title = WIKI_TITLES[teamName];
+  const lookup = title
+    ? `titles=${encodeURIComponent(title)}&redirects=1`
+    : `generator=search&gsrsearch=${encodeURIComponent(searchQuery)}&gsrlimit=1`;
+
   try {
-    const url = `https://pt.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(searchQuery)}&gsrlimit=1&prop=pageimages&format=json&pithumbsize=100&origin=*`;
+    const url = `https://pt.wikipedia.org/w/api.php?action=query&${lookup}&prop=pageimages&format=json&pithumbsize=100&origin=*`;
     const res = await fetch(url);
-    if (!res.ok) return null;
+    if (!res.ok) return undefined;
     const data = await res.json();
     const pages = data?.query?.pages;
     if (!pages) return null;
     const firstPage = Object.values(pages)[0] as any;
     return firstPage?.thumbnail?.source || null;
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -134,8 +187,10 @@ export function useTeamLogo(teamName: string, overrideUrl?: string | null) {
     if (!pendingRequests[teamName]) {
       pendingRequests[teamName] = fetchWikiLogo(teamName).then(url => {
         const c = getLogoCache();
-        c[teamName] = url;
-        setLogoCache(c);
+        if (url !== undefined) {
+          c[teamName] = url;
+          setLogoCache(c);
+        }
         delete pendingRequests[teamName];
         return url;
       });
@@ -143,7 +198,7 @@ export function useTeamLogo(teamName: string, overrideUrl?: string | null) {
 
     setLoading(true);
     pendingRequests[teamName].then(url => {
-      setLogoUrl(url);
+      setLogoUrl(url ?? null);
       setLoading(false);
     });
   }, [teamName, overrideUrl]);
@@ -163,8 +218,10 @@ export function prefetchLogos(teamNames: string[]) {
         if (!pendingRequests[name]) {
           pendingRequests[name] = fetchWikiLogo(name).then(url => {
             const c = getLogoCache();
-            c[name] = url;
-            setLogoCache(c);
+            if (url !== undefined) {
+              c[name] = url;
+              setLogoCache(c);
+            }
             delete pendingRequests[name];
             return url;
           });

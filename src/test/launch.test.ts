@@ -1,3 +1,4 @@
+import { TEAMS, COMPETITIONS } from '@/data/teams';
 import { describe, it, expect } from 'vitest';
 import { teamScore, restoreSnapshot } from '../data/store';
 import { daysLeft } from '../data/plan';
@@ -83,5 +84,18 @@ describe('assinatura do aviso de pagamento', () => {
     expect(await hasValidSignature(headers, '124', 'segredo-de-teste')).toBe(false);
     expect(await hasValidSignature(headers, '123', 'outro')).toBe(false);
     expect(await hasValidSignature(new Headers(), '123', 'segredo-de-teste')).toBe(false);
+  });
+});
+
+describe('times dos estaduais', () => {
+  const names = TEAMS.map(t => t.name);
+
+  it('não repete clube no cadastro', () => {
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+  });
+
+  it('todo time de competição existe no cadastro', () => {
+    const faltando = COMPETITIONS.flatMap(c => c.teamNames.filter(n => !names.includes(n)).map(n => `${c.id}: ${n}`));
+    expect(faltando).toEqual([]);
   });
 });
