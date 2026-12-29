@@ -9,11 +9,25 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
+  resendConfirmation: (email: string) => Promise<{ error: string | null }>;
   resetPassword: (email: string) => Promise<{ error: string | null }>;
   updatePassword: (newPassword: string) => Promise<{ error: string | null }>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
+
+// O servidor responde em inglês; a pessoa precisa entender o que fazer.
+function friendly(message: string | undefined): string | null {
+  if (!message) return null;
+  const m = message.toLowerCase();
+  if (m.includes('invalid login')) return 'E-mail ou senha incorretos.';
+  if (m.includes('not confirmed')) return 'Confirme seu e-mail antes de entrar: procure o link na sua caixa de entrada.';
+  if (m.includes('already registered')) return 'Esse e-mail já tem conta. Toque em “Entrar”.';
+  if (m.includes('rate limit') || m.includes('security purposes')) return 'Muitas tentativas. Aguarde um minuto e tente de novo.';
+  if (m.includes('password')) return 'Escolha uma senha com pelo menos 6 caracteres e diferente da anterior.';
+  if (m.includes('email')) return 'Confira se o e-mail está correto.';
+  return 'Não foi possível concluir. Confira a internet e tente de novo.';
+}
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
@@ -44,32 +58,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error: error?.message ?? null };
+    return { error: friendly(error?.message) };
   }, []);
 
   const signUp = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signUp({ email, password });
-    return { error: error?.message ?? null };
+    return { error: friendly(error?.message) };
   }, []);
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
   }, []);
 
+  const resendConfirmation = useCallback(async (email: string) => {
+    const { error } = await supabase.auth.resend({ type: 'signup', email });
+    return { error: friendly(error?.message) };
+  }, []);
+
   const resetPassword = useCallback(async (email: string) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/redefinir-senha`,
     });
-    return { error: error?.message ?? null };
+    return { error: friendly(error?.message) };
   }, []);
 
   const updatePassword = useCallback(async (newPassword: string) => {
     const { error } = await supabase.auth.updateUser({ password: newPassword });
-    return { error: error?.message ?? null };
+    return { error: friendly(error?.message) };
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signIn, signUp, signOut, resetPassword, updatePassword }}>
+    <AuthContext.Provider value={{ user, session, loading, signIn, signUp, signOut, resendConfirmation, resetPassword, updatePassword }}>
       {children}
     </AuthContext.Provider>
   );

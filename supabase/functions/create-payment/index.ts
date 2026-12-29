@@ -1,6 +1,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { PRICE_BRL } from "../_shared/payments.ts";
 
+// Data no formato que o Mercado Pago espera, no horário de Brasília.
+const mpDate = (ms: number) => new Date(ms - 3 * 60 * 60 * 1000).toISOString().replace("Z", "-03:00");
+const PIX_MINUTES = 60;
+
 // Endereço fixo: nunca confiar no cabeçalho Origin para montar o retorno do pagamento.
 const SITE_URL = "https://www.vozdojogo.app.br";
 
@@ -40,6 +44,38 @@ Deno.serve(async (req) => {
       .gt("expires_at", limit).limit(1);
     if (activeError) throw activeError;
     if (active.length > 0) return json({ error: "Seu acesso já está ativo." }, 409);
+
+    const { method } = await req.json().catch(() => ({}));
+
+    // Pix: o QR Code aparece no próprio site, que confirma o pagamento sozinho.
+    if (method === "pix") {
+      const expires = Date.now() + PIX_MINUTES * 60 * 1000;
+      const pixRes = await fetch("https://api.mercadopago.com/v1/payments", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${mpToken}`,
+          "Content-Type": "application/json",
+          "X-Idempotency-Key": crypto.randomUUID(),
+        },
+        body: JSON.stringify({
+          transaction_amount: PRICE_BRL,
+          description: "Voz do Jogo - acesso por 1 ano",
+          payment_method_id: "pix",
+          payer: { email: user.email },
+          external_reference: user.id,
+          date_of_expiration: mpDate(expires),
+        }),
+      });
+      if (!pixRes.ok) {
+        console.error("[CREATE-PAYMENT] Pix", pixRes.status, await pixRes.text());
+        throw new Error("Mercado Pago error");
+      }
+      const data = (await pixRes.json()).point_of_interaction?.transaction_data;
+      if (!data?.qr_code) throw new Error("Pix sem QR Code");
+      return json({
+        pix: { code: data.qr_code, image: data.qr_code_base64, expires_at: new Date(expires).toISOString() },
+      });
+    }
 
     const mpRes = await fetch("https://api.mercadopago.com/checkout/preferences", {
       method: "POST",

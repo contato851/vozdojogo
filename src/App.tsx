@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SubscriptionProvider, useSubscription } from './context/SubscriptionContext';
 import { AppProvider } from './context/AppContext';
@@ -8,13 +8,14 @@ import LandingPage from './components/LandingPage';
 import LoginScreen from './components/LoginScreen';
 import ResetPasswordScreen from './components/ResetPasswordScreen';
 import PaywallScreen from './components/PaywallScreen';
+import PaymentSuccess from './components/PaymentSuccess';
+import RenewScreen from './components/RenewScreen';
 import SetupScreen from './components/SetupScreen';
 import NotesScreen from './components/NotesScreen';
 import LiveScreen from './components/LiveScreen';
 import ViewerScreen from './components/ViewerScreen';
 import SettingsScreen from './components/SettingsScreen';
 import NotFound from './pages/NotFound';
-import DemoLayout from './components/DemoLayout';
 import { useIsMobile } from './hooks/useIsMobile';
 
 function LoadingScreen() {
@@ -50,10 +51,23 @@ function AppLayout() {
 }
 
 function SubscriptionGate() {
-  const { subscribed, loading } = useSubscription();
+  const { subscribed, loading, accessUntil } = useSubscription();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   if (loading) return <LoadingScreen />;
   if (!subscribed) return <PaywallScreen />;
+
+  // Volta do cartão no Mercado Pago com o pagamento já aprovado.
+  if (new URLSearchParams(location.search).get('pagamento') === 'ok') {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: 20 }}>
+        <div style={{ maxWidth: 440, width: '100%' }}>
+          <PaymentSuccess until={accessUntil} onContinue={() => navigate('/escalacao', { replace: true })} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <AppProvider>
@@ -88,6 +102,19 @@ function ProtectedApp() {
   );
 }
 
+function ProtectedRenew() {
+  const { user, loading } = useAuth();
+
+  if (loading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/login" replace />;
+
+  return (
+    <SubscriptionProvider>
+      <RenewScreen />
+    </SubscriptionProvider>
+  );
+}
+
 function AppShell() {
   return (
     <BrowserRouter>
@@ -100,13 +127,16 @@ function AppShell() {
             </AppProvider>
           } />
 
-          {/* Public demo route - no auth/subscription required */}
-          <Route path="/demo/*" element={<DemoLayout />} />
+          {/* A demonstração saiu: endereços antigos vão para a página inicial */}
+          <Route path="/demo/*" element={<Navigate to="/" replace />} />
 
           {/* Landing page - entry point at "/", explains the product + login */}
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginScreen />} />
           <Route path="/redefinir-senha" element={<ResetPasswordScreen />} />
+
+          {/* Compra e renovação - auth required */}
+          <Route path="/comprar" element={<ProtectedRenew />} />
 
           {/* Settings - auth required */}
           <Route path="/configuracoes" element={<ProtectedSettings />} />

@@ -18,7 +18,7 @@ export default function RenewBanner() {
     }}>
       <Clock size={15} />
       <span>Seu acesso vence em {remaining} dia{remaining !== 1 ? 's' : ''}.</span>
-      <button className="btn-ghost" onClick={() => navigate('/configuracoes')}>Renovar</button>
+      <button className="btn-ghost" onClick={() => navigate('/comprar')}>Renovar</button>
     </div>
   );
 }

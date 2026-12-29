@@ -98,11 +98,6 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <div style={{ marginTop: 24 }}>
-          <a href="/demo/escalacao" style={{ color: 'var(--text2)', fontSize: 14, textUnderlineOffset: 3 }}>
-            Testar a demonstração sem cadastro
-          </a>
-        </div>
 
         <div style={{
           display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',

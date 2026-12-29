@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import Logo from './Logo';
+import BuySteps from './BuySteps';
+import CheckEmail from './CheckEmail';
+import { PRICE_LABEL } from '../data/plan';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginScreen({ embedded = false, initialMode = 'login' }: { embedded?: boolean; initialMode?: 'login' | 'signup' }) {
@@ -13,9 +16,12 @@ export default function LoginScreen({ embedded = false, initialMode = 'login' }:
   const [shake, setShake] = useState(false);
   const [mode, setMode] = useState<'login' | 'signup' | 'reset'>(initialMode);
 
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
   useEffect(() => {
     setMode(initialMode);
     setMsg(null);
+    setSentTo(null);
   }, [initialMode]);
 
   if (authLoading) return null;
@@ -58,7 +64,7 @@ export default function LoginScreen({ embedded = false, initialMode = 'login' }:
       setShake(true);
       setTimeout(() => setShake(false), 400);
     } else if (mode === 'signup') {
-      setMsg({ text: 'Conta criada! Se pedir confirmação, verifique seu e-mail.', type: 'success' });
+      setSentTo(email);
     } else {
       setMsg({ text: 'Login realizado!', type: 'success' });
     }
@@ -69,12 +75,18 @@ export default function LoginScreen({ embedded = false, initialMode = 'login' }:
     if (e.key === 'Enter') (mode === 'reset' ? doReset() : doAction());
   };
 
+  const signingUp = mode === 'signup';
+
   return (
     <div style={{
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       minHeight: '100vh', padding: 20
     }}>
       <div style={{ textAlign: 'center', maxWidth: 400, width: '100%' }}>
+        {sentTo ? (
+          <CheckEmail email={sentTo} onBack={() => setSentTo(null)}
+            onLogin={() => { setSentTo(null); setMode('login'); setMsg(null); }} />
+        ) : (<>
         {!embedded && (
           <>
             <div style={{ marginBottom: 12, display: 'flex', justifyContent: 'center' }}>
@@ -88,18 +100,35 @@ export default function LoginScreen({ embedded = false, initialMode = 'login' }:
             </div>
           </>
         )}
-        {embedded && (
+        {signingUp && (
+          <>
+            <BuySteps current={1} />
+            <div style={{ fontFamily: 'var(--font-head)', fontSize: 28, fontWeight: 700, letterSpacing: 1, lineHeight: 1.1 }}>
+              CRIE SUA CONTA PARA COMPRAR
+            </div>
+            <div style={{
+              background: 'var(--green-dim)', border: '1px solid var(--green)', borderRadius: 'var(--radius)',
+              padding: '12px 14px', margin: '14px 0', fontSize: 14, lineHeight: 1.5
+            }}>
+              <strong>Acesso por 1 ano: {PRICE_LABEL}</strong><br />
+              <span style={{ color: 'var(--text2)', fontSize: 13 }}>Pagamento único. Você só paga no terceiro passo.</span>
+            </div>
+          </>
+        )}
+        {embedded && !signingUp && (
           <div style={{
             fontFamily: 'var(--font-head)', fontSize: 24, fontWeight: 700,
             color: 'var(--text)', letterSpacing: 1, marginBottom: 24
           }}>
-            {mode === 'signup' ? 'CRIAR SUA CONTA' : 'ENTRAR NA SUA CONTA'}
+            ENTRAR NA SUA CONTA
           </div>
         )}
 
         <input
           type="email"
-          placeholder="E-mail"
+          placeholder={signingUp ? 'Seu e-mail' : 'E-mail'}
+          aria-label="E-mail"
+          autoComplete="email"
           value={email}
           onChange={e => setEmail(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -114,7 +143,9 @@ export default function LoginScreen({ embedded = false, initialMode = 'login' }:
         {mode !== 'reset' && (
           <input
             type="password"
-            placeholder="Senha"
+            placeholder={signingUp ? 'Crie uma senha (mínimo 6 caracteres)' : 'Senha'}
+            aria-label="Senha"
+            autoComplete={signingUp ? 'new-password' : 'current-password'}
             value={password}
             onChange={e => setPassword(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -140,7 +171,7 @@ export default function LoginScreen({ embedded = false, initialMode = 'login' }:
           {mode === 'reset'
             ? (submitting ? 'ENVIANDO...' : 'ENVIAR LINK DE REDEFINIÇÃO')
             : mode === 'signup'
-              ? (submitting ? 'CRIANDO CONTA...' : 'CRIAR CONTA')
+              ? (submitting ? 'CRIANDO CONTA...' : 'CRIAR CONTA E CONTINUAR')
               : (submitting ? 'ENTRANDO...' : 'ENTRAR')}
         </button>
 
@@ -179,6 +210,7 @@ export default function LoginScreen({ embedded = false, initialMode = 'login' }:
             {msg.text}
           </div>
         )}
+        </>)}
       </div>
     </div>
   );

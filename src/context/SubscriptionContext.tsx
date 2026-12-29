@@ -12,7 +12,13 @@ interface AccessState {
   unreachable: boolean;
   accessUntil: string | null;
   checkSubscription: () => Promise<void>;
-  startCheckout: () => Promise<{ error: string | null }>;
+  startCheckout: (method: 'pix' | 'card') => Promise<{ error: string | null; pix?: PixCharge }>;
+}
+
+export interface PixCharge {
+  code: string;
+  image: string;
+  expires_at: string;
 }
 
 const SubscriptionContext = createContext<AccessState | null>(null);
@@ -91,11 +97,12 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     };
   }, [userId, checkSubscription]);
 
-  const startCheckout = useCallback(async () => {
+  const startCheckout = useCallback(async (method: 'pix' | 'card') => {
     const fallback = 'Não foi possível abrir o pagamento. Tente novamente.';
     try {
-      const { data, error } = await supabase.functions.invoke('create-payment');
+      const { data, error } = await supabase.functions.invoke('create-payment', { body: { method } });
       if (error) return { error: await serverMessage(error, fallback) };
+      if (method === 'pix') return data?.pix?.code ? { error: null, pix: data.pix as PixCharge } : { error: fallback };
       if (!data?.url) return { error: fallback };
       // Mesma aba: o iPhone bloqueia janela nova aberta depois de uma espera.
       window.location.assign(data.url);
