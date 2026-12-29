@@ -99,7 +99,7 @@ export default function CustomTeamEditor({ team, onSave, onCancel }: Props) {
   const inputStyle: React.CSSProperties = {
     background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
     padding: '8px 12px', color: 'var(--text)', fontSize: 13,
-    fontFamily: 'var(--font-body)', outline: 'none', width: '100%',
+    fontFamily: 'var(--font-body)', width: '100%',
   };
 
   return (
@@ -112,12 +112,12 @@ export default function CustomTeamEditor({ team, onSave, onCancel }: Props) {
       <div style={{ display: 'flex', gap: 10 }}>
         <div style={{ flex: 2 }}>
           <label style={labelStyle}>Nome do Time</label>
-          <input value={name} onChange={e => setName(e.target.value)} placeholder="Ex: AMIGOS FC" style={inputStyle} />
+          <input value={name} onChange={e => setName(e.target.value)} aria-label="Nome do time" placeholder="Ex: AMIGOS FC" style={inputStyle} />
         </div>
         <div style={{ flex: 1 }}>
           <label style={labelStyle}>Sigla</label>
           <input value={abbreviation} onChange={e => setAbbreviation(e.target.value.slice(0, 4))}
-            placeholder="AFC" style={inputStyle} maxLength={4} />
+            aria-label="Sigla" placeholder="AFC" style={inputStyle} maxLength={4} />
         </div>
       </div>
 
@@ -126,7 +126,7 @@ export default function CustomTeamEditor({ team, onSave, onCancel }: Props) {
         <div style={{ flex: 1 }}>
           <label style={labelStyle}>Cor Principal</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input type="color" value={color} onChange={e => setColor(e.target.value)}
+            <input type="color" aria-label="Cor principal" value={color} onChange={e => setColor(e.target.value)}
               style={{ width: 36, height: 36, border: 'none', background: 'none', cursor: 'pointer', padding: 0 }} />
             <span style={{ fontSize: 12, color: 'var(--text2)', fontFamily: 'var(--font-body)' }}>{color}</span>
           </div>
@@ -134,7 +134,7 @@ export default function CustomTeamEditor({ team, onSave, onCancel }: Props) {
         <div style={{ flex: 1 }}>
           <label style={labelStyle}>Cor Secundária</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input type="color" value={accent} onChange={e => setAccent(e.target.value)}
+            <input type="color" aria-label="Cor secundária" value={accent} onChange={e => setAccent(e.target.value)}
               style={{ width: 36, height: 36, border: 'none', background: 'none', cursor: 'pointer', padding: 0 }} />
             <span style={{ fontSize: 12, color: 'var(--text2)', fontFamily: 'var(--font-body)' }}>{accent}</span>
           </div>
@@ -174,7 +174,7 @@ export default function CustomTeamEditor({ team, onSave, onCancel }: Props) {
           <label style={{ ...labelStyle, marginBottom: 0 }}>Elenco</label>
           <button onClick={addPlayer} style={{
             background: 'var(--green-dim)', border: '1px solid var(--green)', borderRadius: 'var(--radius)',
-            color: 'var(--green)', fontSize: 11, fontWeight: 600, padding: '4px 12px',
+            color: 'var(--green)', fontSize: 12, fontWeight: 600, padding: '4px 12px',
             cursor: 'pointer', fontFamily: 'var(--font-body)'
           }}>+ Jogador</button>
         </div>
@@ -183,10 +183,10 @@ export default function CustomTeamEditor({ team, onSave, onCancel }: Props) {
           {players.map((p, i) => (
             <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <input value={p.number} onChange={e => updatePlayer(i, 'number', e.target.value)}
-                placeholder="Nº" style={{ ...inputStyle, width: 50, flex: 'none', textAlign: 'center' }} maxLength={3} />
+                aria-label={`Número do jogador ${i + 1}`} placeholder="Nº" style={{ ...inputStyle, width: 50, flex: 'none', textAlign: 'center' }} maxLength={3} />
               <input value={p.name} onChange={e => updatePlayer(i, 'name', e.target.value)}
-                placeholder="Nome do jogador" style={{ ...inputStyle, flex: 1 }} />
-              <button onClick={() => removePlayer(i)} style={{
+                aria-label={`Nome do jogador ${i + 1}`} placeholder="Nome do jogador" style={{ ...inputStyle, flex: 1 }} />
+              <button aria-label={`Remover jogador ${i + 1}`} onClick={() => removePlayer(i)} style={{
                 background: 'none', border: 'none', color: 'var(--red)',
                 cursor: 'pointer', padding: '2px 6px', opacity: 0.6,
                 display: 'flex', alignItems: 'center'
@@ -218,6 +218,6 @@ export default function CustomTeamEditor({ team, onSave, onCancel }: Props) {
 }
 
 const labelStyle: React.CSSProperties = {
-  fontSize: 10, fontWeight: 600, letterSpacing: 1, color: 'var(--text3)',
+  fontSize: 12, fontWeight: 600, letterSpacing: 1, color: 'var(--text3)',
   fontFamily: 'var(--font-body)', textTransform: 'uppercase', display: 'block', marginBottom: 4,
 };

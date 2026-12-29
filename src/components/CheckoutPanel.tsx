@@ -129,7 +129,7 @@ export default function CheckoutPanel({ returning = false, header, onDone }: { r
           <Copy size={16} /> {copied ? 'CÓDIGO COPIADO!' : 'COPIAR CÓDIGO PIX'}
         </button>
         <input readOnly value={pix.code} aria-label="Código Pix" onFocus={e => e.target.select()}
-          style={{ width: '100%', marginTop: 8, padding: '8px 10px', fontSize: 11, background: 'var(--bg)', color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 8 }} />
+          style={{ width: '100%', marginTop: 8, padding: '8px 10px', fontSize: 12, background: 'var(--bg)', color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 8 }} />
         {error && <p style={{ color: 'var(--red)', fontSize: 13, marginTop: 8 }}>{error}</p>}
         {spinner}
         <p style={{ color: 'var(--text3)', fontSize: 12 }}>Esta tela muda sozinha. O código vale por 1 hora.</p>

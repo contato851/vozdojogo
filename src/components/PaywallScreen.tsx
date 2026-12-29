@@ -77,7 +77,7 @@ export default function PaywallScreen() {
         >
           Sair da conta
         </button>
-        <p style={{ color: 'var(--text3)', fontSize: 11, marginTop: 12 }}>Pagamento seguro pelo Mercado Pago.</p>
+        <p style={{ color: 'var(--text3)', fontSize: 12, marginTop: 12 }}>Pagamento seguro pelo Mercado Pago.</p>
       </div>
     </div>
   );

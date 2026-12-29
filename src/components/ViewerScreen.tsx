@@ -120,13 +120,13 @@ export default function ViewerScreen() {
         <Logo size="sm" />
         <span style={{
           display: 'flex', alignItems: 'center', gap: 4,
-          fontSize: 9, letterSpacing: 1,
+          fontSize: 11, letterSpacing: 1,
           background: 'rgba(214,40,34,0.1)', padding: '2px 8px', borderRadius: 'var(--radius)',
           border: '1px solid rgba(214,40,34,0.25)', color: 'var(--red)'
         }}>
           <span style={{
             display: 'inline-block', width: 6, height: 6, borderRadius: '50%',
-            background: 'var(--red)', animation: 'pulse 1.5s infinite'
+            background: 'var(--red)', animation: 'pulse 1.5s var(--ease-in-out) infinite'
           }} />
           AO VIVO
         </span>
@@ -151,7 +151,7 @@ export default function ViewerScreen() {
           }}>
             {infos.map(([l, v]) => (
               <div key={l} style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: 8, color: 'var(--text3)', letterSpacing: 1.5, fontWeight: 700 }}>{l}</div>
+                <div style={{ fontSize: 11, color: 'var(--text3)', letterSpacing: 1.5, fontWeight: 700 }}>{l}</div>
                 <div style={{ fontSize: 12, color: 'var(--text2)', fontWeight: 500 }}>{v}</div>
               </div>
             ))}
@@ -241,7 +241,7 @@ export default function ViewerScreen() {
                 </div>
               )}
               <div style={{ padding: 12 }}>
-                <div style={{ fontSize: 9, color: 'var(--text3)', letterSpacing: 1.5, fontWeight: 700, marginBottom: 6 }}>
+                <div style={{ fontSize: 11, color: 'var(--text3)', letterSpacing: 1.5, fontWeight: 700, marginBottom: 6 }}>
                   TITULARES
                 </div>
                 {team?.starters?.map((p, i) => (
@@ -255,13 +255,13 @@ export default function ViewerScreen() {
                     }}>{p.number}</span>
                     <span style={{ fontWeight: 500, opacity: p.redCard ? 0.4 : 1 }}>{p.name}</span>
                     {(p.yellowCards || 0) > 0 && (
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 10 }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 12 }}>
                         <Square size={9} fill="var(--yellow-card)" stroke="none" />{(p.yellowCards || 0) > 1 ? `×${p.yellowCards}` : ''}
                       </span>
                     )}
                     {p.redCard && <Square size={9} fill="var(--red)" stroke="none" />}
                     {(p.goals || 0) > 0 && (
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 10, color: 'var(--green)' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 12, color: 'var(--green)' }}>
                         ⚽{(p.goals || 0) > 1 ? `×${p.goals}` : ''}
                       </span>
                     )}
@@ -271,14 +271,14 @@ export default function ViewerScreen() {
 
                 {team?.subsOut?.length > 0 && (
                   <>
-                    <div style={{ fontSize: 9, color: 'var(--text3)', letterSpacing: 1.5, fontWeight: 700, margin: '8px 0 4px' }}>
+                    <div style={{ fontSize: 11, color: 'var(--text3)', letterSpacing: 1.5, fontWeight: 700, margin: '8px 0 4px' }}>
                       SUBSTITUÍDOS
                     </div>
                     {team.subsOut.map((p: any, i: number) => (
-                      <div key={i} style={{ fontSize: 11, color: 'var(--text3)', padding: '2px 0' }}>
+                      <div key={i} style={{ fontSize: 12, color: 'var(--text3)', padding: '2px 0' }}>
                         <span style={{ fontFamily: 'var(--font-head)', minWidth: 28, display: 'inline-block' }}>{p.number}</span>
                         <span>{p.name}</span>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: 'var(--text3)', fontSize: 9, marginLeft: 4 }}><ArrowRight size={9} /> {p.replacedBy}</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: 'var(--text3)', fontSize: 11, marginLeft: 4 }}><ArrowRight size={9} /> {p.replacedBy}</span>
                       </div>
                     ))}
                   </>
@@ -286,14 +286,14 @@ export default function ViewerScreen() {
 
                 {team?.reserves?.length > 0 && (
                   <>
-                    <div style={{ fontSize: 9, color: 'var(--text3)', letterSpacing: 1.5, fontWeight: 700, margin: '8px 0 4px' }}>
+                    <div style={{ fontSize: 11, color: 'var(--text3)', letterSpacing: 1.5, fontWeight: 700, margin: '8px 0 4px' }}>
                       BANCO ({team.reserves.length})
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
                       {team.reserves.map((r: any, j: number) => (
                         <span key={j} style={{
                           background: 'var(--bg3)', padding: '2px 6px', borderRadius: 'var(--radius)',
-                          fontSize: 10, color: 'var(--text2)'
+                          fontSize: 12, color: 'var(--text2)'
                         }}>
                           {r.number} {r.name}
                         </span>
@@ -303,7 +303,7 @@ export default function ViewerScreen() {
                 )}
 
                 {team?.coach && (
-                  <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px solid var(--border)', fontSize: 10 }}>
+                  <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px solid var(--border)', fontSize: 12 }}>
                     <span style={{ color: 'var(--text3)', fontWeight: 700, letterSpacing: 1 }}>TÉCNICO: </span>
                     <span style={{ color: 'var(--text)' }}>{team.coach}</span>
                   </div>
@@ -320,7 +320,7 @@ export default function ViewerScreen() {
           background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
           padding: '12px 16px', marginTop: 14
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 9, color: 'var(--text3)', letterSpacing: 1.5, fontWeight: 700, marginBottom: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--text3)', letterSpacing: 1.5, fontWeight: 700, marginBottom: 6 }}>
             ⚽ GOLS
           </div>
           {liveState.goalLog.map((g, i) => (
@@ -335,7 +335,7 @@ export default function ViewerScreen() {
         </div>
       )}
 
-      <div style={{ textAlign: 'center', marginTop: 20, fontSize: 10, color: 'var(--text3)' }}>
+      <div style={{ textAlign: 'center', marginTop: 20, fontSize: 12, color: 'var(--text3)' }}>
         Transmissão em tempo real via Voz do Jogo
       </div>
     </div>

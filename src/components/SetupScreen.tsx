@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { lazy, Suspense, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   X, Play, Home, Plane, FolderOpen, Goal, RefreshCw, Save,
@@ -10,9 +10,10 @@ import { FORMATIONS, FORMATION_KEYS } from '../data/formations';
 import { loadLive, makeEmpty, sortByNumber, sortStartersByNumber } from '../data/store';
 import { useTeamLogo } from '../hooks/useTeamLogo';
 import { useIsMobile } from '../hooks/useIsMobile';
-import TeamPicker from './TeamPicker';
 import { useCustomTeams, CustomTeam } from '../hooks/useCustomTeams';
 import { useSavedLineups } from '../hooks/useSavedLineups';
+
+const TeamPicker = lazy(() => import('./TeamPicker'));
 
 function LiveTeamLogo({ teamName, size = 38, logo }: { teamName: string; size?: number; logo?: string | null }) {
   const { logoUrl } = useTeamLogo(teamName, logo);
@@ -25,7 +26,7 @@ function LiveTeamLogo({ teamName, size = 38, logo }: { teamName: string; size?: 
 }
 
 export default function SetupScreen() {
-  const { match, setMatch, liveState, startLive, resetLive, newMatch, exportMatch, importMatch, isDemo } = useApp();
+  const { match, setMatch, liveState, startLive, resetLive, newMatch, exportMatch, importMatch } = useApp();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [pickerTeam, setPickerTeam] = useState<'teamA' | 'teamB' | null>(null);
@@ -260,7 +261,7 @@ export default function SetupScreen() {
   const noTeamSelected = !teamASelected && !teamBSelected;
 
   return (
-    <div style={{ animation: 'fadeUp .3s ease-out' }}>
+    <div style={{ animation: 'vdj-enter var(--dur-base) var(--ease-out)' }}>
 
       {/* === EMPTY STATE === */}
       {noTeamSelected && (
@@ -271,31 +272,30 @@ export default function SetupScreen() {
         }}>
           <Logo size="lg" />
           <div>
-            <h2 style={{
+            <h1 style={{
               fontFamily: 'var(--font-head)', fontSize: 28, fontWeight: 700,
               letterSpacing: 3, color: 'var(--text)', margin: '0 0 6px'
-            }}>NOVA PARTIDA</h2>
+            }}>NOVA PARTIDA</h1>
             <p style={{ fontSize: 13, color: 'var(--text2)', margin: 0, lineHeight: 1.5 }}>
               Selecione os times para iniciar a configuração da escalação
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12, marginTop: 8, width: '100%', maxWidth: 420 }}>
             <button
               onClick={() => setPickerTeam('teamA')}
               className="btn-green"
-              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 28px', fontSize: 14, letterSpacing: 1.5 }}
+              style={{ flex: '1 1 160px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 16px', fontSize: 14, letterSpacing: 1.5, whiteSpace: 'nowrap' }}
             >
               <Home size={14} /> TIME DA CASA
             </button>
             <button
               onClick={() => setPickerTeam('teamB')}
               style={{
-                display: 'flex', alignItems: 'center', gap: 8,
-                padding: '12px 28px', fontSize: 14, letterSpacing: 1.5,
+                flex: '1 1 160px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                padding: '12px 16px', fontSize: 14, letterSpacing: 1.5, whiteSpace: 'nowrap',
                 background: 'var(--bg3)', border: '1px solid var(--border2)',
                 color: 'var(--text)', borderRadius: 'var(--radius)', cursor: 'pointer',
-                fontFamily: 'var(--font-head)', fontWeight: 600,
-                transition: 'all .2s'
+                fontFamily: 'var(--font-body)', fontWeight: 600,
               }}
             >
               <Plane size={14} /> VISITANTE
@@ -304,28 +304,30 @@ export default function SetupScreen() {
           {/* Utility buttons */}
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
             <input type="file" ref={fileRef} accept=".json" style={{ display: 'none' }} onChange={e => { if (e.target.files?.[0]) importMatch(e.target.files[0]); }} />
-            <button onClick={() => fileRef.current?.click()} className="btn-ghost" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11 }}><FolderOpen size={12} /> Importar partida</button>
+            <button onClick={() => fileRef.current?.click()} className="btn-ghost" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12 }}><FolderOpen size={12} /> Importar partida</button>
           </div>
         </div>
       )}
 
-      {!noTeamSelected && <>{/* === HEADER: VS display like live screen === */}
+      {!noTeamSelected && <>
+      <h1 className="sr-only">Escalação</h1>
+      {/* === HEADER: VS display like live screen === */}
       <div style={{
         background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
         padding: '20px', marginBottom: 14
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, marginBottom: 12 }}>
           {/* Team A */}
-          <div
+          <button
+            type="button"
+            aria-label={match.teamA.name ? `Trocar ${match.teamA.name}` : 'Selecionar time A'}
             onClick={() => setPickerTeam('teamA')}
-            title="Clique para trocar"
+            title="Trocar time"
             style={{
               flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8,
-              cursor: 'pointer', padding: 8, minHeight: 130,
-              transition: 'opacity .2s', position: 'relative'
+              cursor: 'pointer', padding: 8, minHeight: 130, background: 'none', border: 'none',
+ position: 'relative'
             }}
-            onMouseEnter={e => { e.currentTarget.style.opacity = '0.8'; }}
-            onMouseLeave={e => { e.currentTarget.style.opacity = '1'; }}
           >
             {match.teamA.name ? (
               <LiveTeamLogo teamName={match.teamA.name} logo={match.teamA.logo} size={isMobile ? 64 : 110} />
@@ -340,7 +342,7 @@ export default function SetupScreen() {
                 </span>
               </>
             )}
-          </div>
+          </button>
 
           {/* X */}
           <div style={{
@@ -349,16 +351,16 @@ export default function SetupScreen() {
           }}>X</div>
 
           {/* Team B */}
-          <div
+          <button
+            type="button"
+            aria-label={match.teamB.name ? `Trocar ${match.teamB.name}` : 'Selecionar time B'}
             onClick={() => setPickerTeam('teamB')}
-            title="Clique para trocar"
+            title="Trocar time"
             style={{
               flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8,
-              cursor: 'pointer', padding: 8, minHeight: 130,
-              transition: 'opacity .2s', position: 'relative'
+              cursor: 'pointer', padding: 8, minHeight: 130, background: 'none', border: 'none',
+ position: 'relative'
             }}
-            onMouseEnter={e => { e.currentTarget.style.opacity = '0.8'; }}
-            onMouseLeave={e => { e.currentTarget.style.opacity = '1'; }}
           >
             {match.teamB.name ? (
               <LiveTeamLogo teamName={match.teamB.name} logo={match.teamB.logo} size={isMobile ? 64 : 110} />
@@ -373,7 +375,7 @@ export default function SetupScreen() {
                 </span>
               </>
             )}
-          </div>
+          </button>
         </div>
 
         {/* Start button -- once live, this only navigates to Ao Vivo instead
@@ -384,7 +386,7 @@ export default function SetupScreen() {
         {teamsSelected && (
           <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 4 }}>
             <button
-              onClick={hasLive ? () => navigate(`${isDemo ? '/demo' : ''}/ao-vivo`) : startLive}
+              onClick={hasLive ? () => navigate('/ao-vivo') : startLive}
               className="btn-green"
               style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 32px', fontSize: 16, letterSpacing: 2 }}
             >
@@ -414,14 +416,14 @@ export default function SetupScreen() {
         background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
         padding: '10px 16px', marginBottom: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between'
       }}>
-        <span style={{ fontSize: 11, color: 'var(--text2)' }}>Ordenação da escalação:</span>
+        <span style={{ fontSize: 12, color: 'var(--text2)' }}>Ordenação da escalação:</span>
         <div style={{ display: 'flex', gap: 4 }}>
           <button onClick={sortLineupsByNumber}
             className={match.sortOrder !== 'manual' ? 'btn-green' : 'btn-ghost'}
-            style={{ fontSize: 11, padding: '4px 12px' }}>Por Número</button>
+            style={{ fontSize: 12, padding: '4px 12px' }}>Por Número</button>
           <button onClick={() => updateField('sortOrder', 'manual')}
             className={match.sortOrder === 'manual' ? 'btn-green' : 'btn-ghost'}
-            style={{ fontSize: 11, padding: '4px 12px' }}>Ordem Manual</button>
+            style={{ fontSize: 12, padding: '4px 12px' }}>Ordem Manual</button>
         </div>
       </div>
 
@@ -437,9 +439,11 @@ export default function SetupScreen() {
                 overflow: 'hidden'
               }}>
                 {/* Header - like live screen */}
-                <div
+                <button
+                  type="button"
                   onClick={() => setPickerTeam(tk)}
-                  style={{ cursor: 'pointer', transition: 'opacity .2s' }}
+                  title="Trocar time"
+                  className="vdj-press" style={{ display: 'block', width: '100%', padding: 0, border: 'none', background: 'none', cursor: 'pointer' }}
                 >
                   {hasTeam && (
                     <div style={{ display: 'flex', height: 5 }}>
@@ -459,7 +463,7 @@ export default function SetupScreen() {
                       {hasTeam ? team.name : `TIME ${tk === 'teamA' ? 'A' : 'B'}`}
                     </span>
                   </div>
-                </div>
+                </button>
 
                 <div style={{ padding: 16 }}>
                   {/* Team details */}
@@ -470,11 +474,11 @@ export default function SetupScreen() {
                     </div>
                     <div style={{ flex: 1 }}>
                       <Label>Formação</Label>
-                      <select value={team.formation} onChange={e => updateTeam(tk, 'formation', e.target.value)}
+                      <select aria-label={`Formação ${team.name || (tk === 'teamA' ? 'do time A' : 'do time B')}`} value={team.formation} onChange={e => updateTeam(tk, 'formation', e.target.value)}
                         style={{
                           background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
                           padding: '8px 10px', color: 'var(--text)', fontSize: 12,
-                          fontFamily: 'var(--font-body)', outline: 'none', cursor: 'pointer', width: '100%'
+                          fontFamily: 'var(--font-body)', cursor: 'pointer', width: '100%'
                         }}>
                         {FORMATION_KEYS.map(k => (
                           <option key={k} value={k}>{FORMATIONS[k].label}</option>
@@ -490,8 +494,8 @@ export default function SetupScreen() {
                         className="btn-ghost"
                         style={{
                           display: 'flex', alignItems: 'center', gap: 5,
-                          fontSize: 10,
-                          padding: '5px 10px',
+                          fontSize: 12,
+                          padding: '7px 12px',
                           opacity: savingLineup === tk ? 0.7 : 1,
                           cursor: savingLineup === tk ? 'wait' : 'pointer'
                         }}
@@ -506,7 +510,7 @@ export default function SetupScreen() {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
                     <Label>Titulares (11)</Label>
                     {!isMobile && (
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 9, color: 'var(--text3)' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 11, color: 'var(--text3)' }}>
                         <GripVertical size={10} /> arraste para reordenar
                       </span>
                     )}
@@ -522,8 +526,7 @@ export default function SetupScreen() {
                       onDragLeave={handleDragLeave}
                       style={{
                         display: 'flex', gap: 6, marginBottom: 2, alignItems: 'center', cursor: isMobile ? 'default' : 'move',
-                        padding: '3px 4px', borderRadius: 'var(--radius)', transition: 'all .15s',
-                        border: isDropTarget(tk, 'starters', i) ? '2px solid var(--green)' : '2px solid transparent',
+                        padding: '3px 4px', borderRadius: 'var(--radius)',                        border: isDropTarget(tk, 'starters', i) ? '2px solid var(--green)' : '2px solid transparent',
                         background: isDropTarget(tk, 'starters', i) ? 'rgba(0,122,67,0.08)' : 'transparent'
                       }}
                     >
@@ -534,6 +537,7 @@ export default function SetupScreen() {
                         <Input
                           value={p.number}
                           onChange={v => updatePlayer(tk, 'starters', i, 'number', v)}
+                          label={`Número do titular ${i + 1}`}
                           style={{
                             width: 42, textAlign: 'center', flexShrink: 0, padding: '6px 4px',
                             fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 14,
@@ -543,7 +547,7 @@ export default function SetupScreen() {
                         />
                         {i === 0 && (
                           <span title="Goleiro" style={{
-                            position: 'absolute', top: -5, left: -3, fontSize: 8, fontWeight: 700,
+                            position: 'absolute', top: -5, left: -3, fontSize: 11, fontWeight: 700,
                             color: 'var(--text3)', background: 'var(--bg2)', padding: '0 3px',
                             borderRadius: 3, lineHeight: 1.4, pointerEvents: 'none'
                           }}>G</span>
@@ -552,6 +556,7 @@ export default function SetupScreen() {
                       <Input
                         value={p.name}
                         onChange={v => updatePlayer(tk, 'starters', i, 'name', v)}
+                          label={`Nome do titular ${i + 1}`}
                         onBlur={v => updatePlayer(tk, 'starters', i, 'name', v.toUpperCase())}
                         placeholder={i === 0 ? 'Titular 1 (goleiro)' : `Titular ${i + 1}`}
                         style={{ flex: 1, padding: '6px 10px', fontSize: 12, fontWeight: 600 }}
@@ -564,7 +569,7 @@ export default function SetupScreen() {
                     <Label>Reservas ({team.reserves.length})</Label>
                     <button onClick={() => addReserve(tk)} style={{
                       background: 'var(--bg3)', border: '1px solid var(--border)', color: 'var(--text2)',
-                      fontSize: 10, padding: '2px 8px', borderRadius: 'var(--radius)', cursor: 'pointer', fontFamily: 'var(--font-body)'
+                      fontSize: 12, padding: '2px 8px', borderRadius: 'var(--radius)', cursor: 'pointer', fontFamily: 'var(--font-body)'
                     }}>+ Reserva</button>
                   </div>
                   <div style={{ maxHeight: 220, overflowY: 'auto' }}>
@@ -590,6 +595,7 @@ export default function SetupScreen() {
                         <Input
                           value={p.number}
                           onChange={v => updatePlayer(tk, 'reserves', i, 'number', v)}
+                          label={`Número do reserva ${i + 1}`}
                           style={{
                             width: 42, textAlign: 'center', flexShrink: 0, padding: '6px 4px',
                             fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 13,
@@ -599,9 +605,10 @@ export default function SetupScreen() {
                         <Input
                           value={p.name}
                           onChange={v => updatePlayer(tk, 'reserves', i, 'name', v)}
+                          label={`Nome do reserva ${i + 1}`}
                           onBlur={v => updatePlayer(tk, 'reserves', i, 'name', v.toUpperCase())}
                           placeholder={`Reserva ${i + 1}`}
-                          style={{ flex: 1, padding: '6px 10px', fontSize: 11 }}
+                          style={{ flex: 1, padding: '6px 10px', fontSize: 12 }}
                         />
                       </div>
                     ))}
@@ -612,7 +619,7 @@ export default function SetupScreen() {
                     <Label>Não Relacionados ({(team.unlisted || []).length})</Label>
                     <button onClick={() => addUnlisted(tk)} style={{
                       background: 'var(--bg3)', border: '1px solid var(--border)', color: 'var(--text2)',
-                      fontSize: 10, padding: '2px 8px', borderRadius: 'var(--radius)', cursor: 'pointer', fontFamily: 'var(--font-body)'
+                      fontSize: 12, padding: '2px 8px', borderRadius: 'var(--radius)', cursor: 'pointer', fontFamily: 'var(--font-body)'
                     }}>+ Não Relacionado</button>
                   </div>
                   <div style={{ maxHeight: 180, overflowY: 'auto' }}>
@@ -638,6 +645,7 @@ export default function SetupScreen() {
                         <Input
                           value={p.number}
                           onChange={v => updatePlayer(tk, 'unlisted', i, 'number', v)}
+                          label={`Número do não relacionado ${i + 1}`}
                           style={{
                             width: 42, textAlign: 'center', flexShrink: 0, padding: '6px 4px',
                             fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 13,
@@ -648,11 +656,12 @@ export default function SetupScreen() {
                         <Input
                           value={p.name}
                           onChange={v => updatePlayer(tk, 'unlisted', i, 'name', v)}
+                          label={`Nome do não relacionado ${i + 1}`}
                           onBlur={v => updatePlayer(tk, 'unlisted', i, 'name', v.toUpperCase())}
                           placeholder={`Não relacionado ${i + 1}`}
-                          style={{ flex: 1, padding: '6px 10px', fontSize: 11, opacity: 0.7 }}
+                          style={{ flex: 1, padding: '6px 10px', fontSize: 12, opacity: 0.7 }}
                         />
-                        <button onClick={() => removeUnlisted(tk, i)} style={{
+                        <button aria-label={`Remover não relacionado ${i + 1}`} onClick={() => removeUnlisted(tk, i)} style={{
                           background: 'rgba(214,40,34,0.08)', border: 'none', color: 'var(--red)',
                           width: 24, height: 28, borderRadius: 'var(--radius)', cursor: 'pointer', flexShrink: 0,
                           display: 'flex', alignItems: 'center', justifyContent: 'center'
@@ -664,7 +673,7 @@ export default function SetupScreen() {
                   {/* Coach footer */}
                   {team.coach && (
                     <div style={{ padding: '8px 0 0', borderTop: '1px solid var(--border)', marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{ fontSize: 9, letterSpacing: 1.5, color: 'var(--text3)', fontWeight: 700 }}>TÉCNICO:</span>
+                      <span style={{ fontSize: 11, letterSpacing: 1.5, color: 'var(--text3)', fontWeight: 700 }}>TÉCNICO:</span>
                       <span style={{ color: 'var(--text)', fontSize: 12, fontWeight: 600 }}>{team.coach}</span>
                     </div>
                   )}
@@ -678,16 +687,18 @@ export default function SetupScreen() {
       {/* Utility buttons */}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 14 }}>
         <input type="file" ref={fileRef} accept=".json" style={{ display: 'none' }} onChange={e => { if (e.target.files?.[0]) importMatch(e.target.files[0]); }} />
-        <button onClick={() => fileRef.current?.click()} className="btn-ghost" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11 }}><FolderOpen size={12} /> Importar</button>
-        <button onClick={exportMatch} className="btn-ghost" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11 }}><Save size={12} /> Exportar</button>
-        <button onClick={newMatch} className="btn-ghost" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11 }}><Plus size={12} /> Nova Partida</button>
+        <button onClick={() => fileRef.current?.click()} className="btn-ghost" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12 }}><FolderOpen size={12} /> Importar</button>
+        <button onClick={exportMatch} className="btn-ghost" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12 }}><Save size={12} /> Exportar</button>
+        <button onClick={newMatch} className="btn-ghost" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12 }}><Plus size={12} /> Nova Partida</button>
       </div></>}
 
       {pickerTeam && (
-        <TeamPicker
-          onSelect={team => selectTeam(pickerTeam, team)}
-          onClose={() => setPickerTeam(null)}
-        />
+        <Suspense fallback={null}>
+          <TeamPicker
+            onSelect={team => selectTeam(pickerTeam, team)}
+            onClose={() => setPickerTeam(null)}
+          />
+        </Suspense>
       )}
     </div>
   );
@@ -696,7 +707,7 @@ export default function SetupScreen() {
 function InfoGroupLabel({ children }: { children: React.ReactNode }) {
   return (
     <div style={{
-      gridColumn: '1 / -1', fontSize: 10, fontWeight: 700, letterSpacing: 1.5,
+      gridColumn: '1 / -1', fontSize: 12, fontWeight: 700, letterSpacing: 1.5,
       color: 'var(--green)', textTransform: 'uppercase', marginTop: 10, marginBottom: 2
     }}>
       {children}
@@ -720,7 +731,7 @@ function MatchInfoSection({ match, updateField }: { match: any; updateField: (f:
       background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
       marginBottom: 14, overflow: 'hidden'
     }}>
-      <button onClick={() => setOpen(!open)} style={{
+      <button aria-expanded={open} onClick={() => setOpen(!open)} style={{
         width: '100%', padding: '10px 16px', background: 'none', border: 'none',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         cursor: 'pointer', color: 'var(--text2)', fontFamily: 'var(--font-body)', fontSize: 12
@@ -741,20 +752,20 @@ function MatchInfoSection({ match, updateField }: { match: any; updateField: (f:
           </div>
           <div>
             <Label>Data</Label>
-            <input type="date" value={match.matchDate || ''} onChange={e => updateField('matchDate', e.target.value)}
+            <input type="date" aria-label="Data" value={match.matchDate || ''} onChange={e => updateField('matchDate', e.target.value)}
               style={{
                 background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
                 padding: '8px 12px', color: 'var(--text)', fontSize: 13, width: '100%',
-                outline: 'none', fontFamily: 'var(--font-body)', colorScheme: 'dark'
+                fontFamily: 'var(--font-body)', colorScheme: 'dark'
               }} />
           </div>
           <div>
             <Label>Horário</Label>
-            <input type="time" value={match.matchTime || ''} onChange={e => updateField('matchTime', e.target.value)}
+            <input type="time" aria-label="Horário" value={match.matchTime || ''} onChange={e => updateField('matchTime', e.target.value)}
               style={{
                 background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
                 padding: '8px 12px', color: 'var(--text)', fontSize: 13, width: '100%',
-                outline: 'none', fontFamily: 'var(--font-body)', colorScheme: 'dark'
+                fontFamily: 'var(--font-body)', colorScheme: 'dark'
               }} />
           </div>
           <div>
@@ -786,7 +797,7 @@ function MatchInfoSection({ match, updateField }: { match: any; updateField: (f:
 function Label({ children }: { children: React.ReactNode }) {
   return (
     <div style={{
-      fontSize: 9, fontWeight: 600, letterSpacing: 1.5, color: 'var(--text3)',
+      fontSize: 11, fontWeight: 600, letterSpacing: 1.5, color: 'var(--text3)',
       textTransform: 'uppercase', marginBottom: 3, fontFamily: 'var(--font-body)'
     }}>
       {children}
@@ -794,7 +805,8 @@ function Label({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Input({ value, onChange, onBlur, placeholder, style }: {
+function Input({ value, onChange, onBlur, placeholder, label, style }: {
+  label?: string;
   value: string; onChange: (v: string) => void; onBlur?: (v: string) => void;
   placeholder?: string; style?: React.CSSProperties
 }) {
@@ -807,11 +819,11 @@ function Input({ value, onChange, onBlur, placeholder, style }: {
       onFocus={() => setFocused(true)}
       onBlur={e => { setFocused(false); onBlur?.(e.target.value); }}
       placeholder={placeholder}
+      aria-label={label ?? placeholder}
       style={{
         background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
         padding: '8px 12px', color: 'var(--text)', fontSize: 13, width: '100%',
-        outline: 'none', fontFamily: 'var(--font-body)', transition: 'border-color .2s',
-        cursor: focused ? 'text' : 'pointer',
+        fontFamily: 'var(--font-body)',        cursor: focused ? 'text' : 'pointer',
         ...style
       }}
     />

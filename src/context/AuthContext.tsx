@@ -35,23 +35,32 @@ export function useAuth() {
   return ctx;
 }
 
+// Sem internet, a biblioteca não consegue renovar o token e responde "sem
+// sessão", mas mantém o login guardado (ela só apaga quando ele deixa de
+// valer). Nesse caso o narrador continua dentro; o servidor segue conferindo o
+// token em tudo que depende dele.
+function storedUser(): User | null {
+  try {
+    const key = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k));
+    return key ? JSON.parse(localStorage.getItem(key)!)?.user ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => navigator.onLine ? null : storedUser());
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !(!navigator.onLine && storedUser()));
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const apply = (session: Session | null) => {
       setSession(session);
-      setUser(session?.user ?? null);
+      setUser(session?.user ?? storedUser());
       setLoading(false);
-    });
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => apply(session));
+    supabase.auth.getSession().then(({ data: { session } }) => apply(session));
 
     return () => subscription.unsubscribe();
   }, []);

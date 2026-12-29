@@ -1,22 +1,26 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SubscriptionProvider, useSubscription } from './context/SubscriptionContext';
 import { AppProvider } from './context/AppContext';
 import TopBar from './components/TopBar';
 import RenewBanner from './components/RenewBanner';
-import LandingPage from './components/LandingPage';
-import LoginScreen from './components/LoginScreen';
-import ResetPasswordScreen from './components/ResetPasswordScreen';
-import PaywallScreen from './components/PaywallScreen';
-import PaymentSuccess from './components/PaymentSuccess';
-import RenewScreen from './components/RenewScreen';
 import SetupScreen from './components/SetupScreen';
 import NotesScreen from './components/NotesScreen';
 import LiveScreen from './components/LiveScreen';
-import ViewerScreen from './components/ViewerScreen';
-import SettingsScreen from './components/SettingsScreen';
 import NotFound from './pages/NotFound';
 import { useIsMobile } from './hooks/useIsMobile';
+
+// A narração (escalação, notas e ao vivo) vai junto no primeiro carregamento;
+// o resto só quando é aberto.
+const LandingPage = lazy(() => import('./components/LandingPage'));
+const LoginScreen = lazy(() => import('./components/LoginScreen'));
+const ResetPasswordScreen = lazy(() => import('./components/ResetPasswordScreen'));
+const PaywallScreen = lazy(() => import('./components/PaywallScreen'));
+const PaymentSuccess = lazy(() => import('./components/PaymentSuccess'));
+const RenewScreen = lazy(() => import('./components/RenewScreen'));
+const ViewerScreen = lazy(() => import('./components/ViewerScreen'));
+const SettingsScreen = lazy(() => import('./components/SettingsScreen'));
 
 function LoadingScreen() {
   return (
@@ -45,7 +49,7 @@ function AppLayout() {
       paddingBottom: isMobile ? 'calc(84px + env(safe-area-inset-bottom))' : 16 }}>
       <TopBar />
       <RenewBanner />
-      {content}
+      <main>{content}</main>
     </div>
   );
 }
@@ -119,6 +123,7 @@ function AppShell() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <Suspense fallback={<LoadingScreen />}>
         <Routes>
           {/* Public viewer route */}
           <Route path="/ao-vivo/:shareCode" element={
@@ -148,6 +153,7 @@ function AppShell() {
 
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );

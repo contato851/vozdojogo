@@ -136,9 +136,8 @@ export default function LoginScreen({ embedded = false, initialMode = 'login' }:
           style={{
             width: '100%', background: 'var(--bg2)', border: '2px solid var(--border2)',
             borderRadius: 'var(--radius)', padding: '14px 18px', color: 'var(--text)',
-            fontSize: 15, fontFamily: 'var(--font-body)', outline: 'none',
-            marginBottom: 10, transition: 'border-color .3s'
-          }}
+            fontSize: 15, fontFamily: 'var(--font-body)', 
+            marginBottom: 10,          }}
         />
         {mode !== 'reset' && (
           <input
@@ -153,9 +152,8 @@ export default function LoginScreen({ embedded = false, initialMode = 'login' }:
             style={{
               width: '100%', background: 'var(--bg2)', border: '2px solid var(--border2)',
               borderRadius: 'var(--radius)', padding: '14px 18px', color: 'var(--text)',
-              fontSize: 15, fontFamily: 'var(--font-body)', outline: 'none',
-              marginBottom: 10, transition: 'border-color .3s'
-            }}
+              fontSize: 15, fontFamily: 'var(--font-body)', 
+              marginBottom: 10,            }}
           />
         )}
         <button
@@ -165,7 +163,7 @@ export default function LoginScreen({ embedded = false, initialMode = 'login' }:
             width: '100%', marginTop: 6, padding: 14, background: 'var(--green)',
             color: 'var(--green-text)', fontSize: 16, fontWeight: 700, fontFamily: 'var(--font-body)',
             border: 'none', borderRadius: 'var(--radius)', cursor: submitting ? 'not-allowed' : 'pointer',
-            transition: 'all .2s', letterSpacing: 1, opacity: submitting ? 0.5 : 1
+ letterSpacing: 1, opacity: submitting ? 0.5 : 1
           }}
         >
           {mode === 'reset'

@@ -37,9 +37,9 @@ export default function SettingsScreen() {
   };
 
   return (
-    <div style={{
+    <main style={{
       minHeight: '100vh', display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
-      padding: '40px 20px', animation: 'fadeUp .3s ease-out'
+      padding: '40px 20px', animation: 'vdj-enter var(--dur-base) var(--ease-out)'
     }}>
       <div style={{ maxWidth: 520, width: '100%' }}>
         {/* Header */}
@@ -55,8 +55,7 @@ export default function SettingsScreen() {
             style={{
               background: 'none', border: '1px solid var(--border2)', color: 'var(--text2)',
               padding: '8px 16px', borderRadius: 'var(--radius)', cursor: 'pointer',
-              fontSize: 12, fontFamily: 'var(--font-body)', transition: 'all .2s',
-              display: 'flex', alignItems: 'center', gap: 5
+              fontSize: 12, fontFamily: 'var(--font-body)',              display: 'flex', alignItems: 'center', gap: 5
             }}
           >
             <ArrowLeft size={13} /> Voltar
@@ -68,12 +67,12 @@ export default function SettingsScreen() {
           background: 'var(--bg2)', border: '1px solid var(--border)',
           borderRadius: 'var(--radius)', padding: 24, marginBottom: 16
         }}>
-          <h3 style={{
+          <h2 style={{
             fontFamily: 'var(--font-head)', fontSize: 20, fontWeight: 600,
             color: 'var(--text)', letterSpacing: 1, marginBottom: 16
           }}>
             CONTA
-          </h3>
+          </h2>
           <InfoRow label="E-mail" value={user?.email || '—'} />
         </div>
 
@@ -82,12 +81,12 @@ export default function SettingsScreen() {
           background: 'var(--bg2)', border: '1px solid var(--border)',
           borderRadius: 'var(--radius)', padding: 24, marginBottom: 16
         }}>
-          <h3 style={{
+          <h2 style={{
             fontFamily: 'var(--font-head)', fontSize: 20, fontWeight: 600,
             color: 'var(--text)', letterSpacing: 1, marginBottom: 16
           }}>
             SEU ACESSO
-          </h3>
+          </h2>
           <InfoRow label="Plano" value={PLAN_LABEL} />
           <InfoRow label="Status" value={subscribed ? 'Ativo' : 'Inativo'} valueColor={subscribed ? 'var(--green)' : 'var(--red)'} />
           <InfoRow label="Válido até" value={formatDate(accessUntil)} last />
@@ -98,12 +97,12 @@ export default function SettingsScreen() {
           background: 'var(--bg2)', border: '1px solid var(--border)',
           borderRadius: 'var(--radius)', padding: 24, marginBottom: 16
         }}>
-          <h3 style={{
+          <h2 style={{
             fontFamily: 'var(--font-head)', fontSize: 20, fontWeight: 600,
             color: 'var(--text)', letterSpacing: 1, marginBottom: 16
           }}>
             GERENCIAR
-          </h3>
+          </h2>
 
           {canBuy ? (
             <button
@@ -131,7 +130,7 @@ export default function SettingsScreen() {
               fontSize: 13, fontWeight: 600, fontFamily: 'var(--font-body)',
               border: '1px solid var(--border2)', borderRadius: 'var(--radius)',
               cursor: refreshing ? 'not-allowed' : 'pointer',
-              transition: 'all .2s', opacity: refreshing ? 0.5 : 1,
+ opacity: refreshing ? 0.5 : 1,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
             }}
           >
@@ -147,13 +146,12 @@ export default function SettingsScreen() {
             background: 'rgba(214,40,34,0.08)', color: 'var(--red)',
             fontSize: 14, fontWeight: 600, fontFamily: 'var(--font-body)',
             border: '1px solid rgba(214,40,34,0.2)', borderRadius: 'var(--radius)',
-            cursor: 'pointer', transition: 'all .2s'
-          }}
+            cursor: 'pointer',          }}
         >
           SAIR DA CONTA
         </button>
       </div>
-    </div>
+    </main>
   );
 }
 

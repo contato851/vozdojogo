@@ -19,7 +19,7 @@ export default function BuySteps({ current }: { current: 1 | 2 | 3 }) {
             }}>
               {done ? <Check size={15} /> : step}
             </div>
-            <div style={{ fontSize: 11, color: active ? 'var(--text)' : 'var(--text3)', fontWeight: active ? 700 : 400 }}>
+            <div style={{ fontSize: 12, color: active ? 'var(--text)' : 'var(--text3)', fontWeight: active ? 700 : 400 }}>
               {label}
             </div>
           </li>

@@ -53,6 +53,12 @@ export default function TeamPicker({ onSelect, onClose }: TeamPickerProps) {
     }
   }, [teams.length, mode]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const handleSelectCustom = (ct: CustomTeam) => {
     onSelect({
       name: ct.name,
@@ -90,10 +96,11 @@ export default function TeamPicker({ onSelect, onClose }: TeamPickerProps) {
       style={{
         position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 2000,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        animation: 'fadeUp .2s'
+        animation: 'vdj-fade var(--dur-base) var(--ease-out)'
       }}
     >
-      <div style={{
+      <div role="dialog" aria-modal="true" aria-label="Selecionar time" style={{
+        animation: 'vdj-pop var(--dur-base) var(--ease-out)',
         background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
         width: '90%', maxWidth: 600, maxHeight: '85vh', display: 'flex',
         flexDirection: 'column', overflow: 'hidden',
@@ -108,7 +115,7 @@ export default function TeamPicker({ onSelect, onClose }: TeamPickerProps) {
             fontFamily: 'var(--font-head)', fontSize: 22, fontWeight: 600,
             color: 'var(--green)', letterSpacing: 1
           }}>Selecionar Time</span>
-          <button onClick={onClose} style={{
+          <button onClick={onClose} aria-label="Fechar" style={{
             background: 'none', border: 'none', color: 'var(--text3)',
             cursor: 'pointer', padding: '4px 8px', borderRadius: 'var(--radius)',
             display: 'flex', alignItems: 'center'
@@ -127,12 +134,13 @@ export default function TeamPicker({ onSelect, onClose }: TeamPickerProps) {
           {mode === 'time' && (
             <div style={{ flex: 1, minWidth: 140 }}>
               <select
+                aria-label="Competição"
                 value={selectedCompetition}
                 onChange={e => setSelectedCompetition(e.target.value)}
                 style={{
                   background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 'var(--radius)',
                   padding: '7px 10px', color: 'var(--text)', fontSize: 12,
-                  fontFamily: 'var(--font-body)', outline: 'none', cursor: 'pointer', width: '100%'
+                  fontFamily: 'var(--font-body)', cursor: 'pointer', width: '100%'
                 }}
               >
                 <option value="">Todos os times</option>
@@ -161,8 +169,7 @@ export default function TeamPicker({ onSelect, onClose }: TeamPickerProps) {
               width: '100%', padding: '14px', borderRadius: 'var(--radius)', border: '2px dashed var(--green)',
               background: 'var(--green-dim)', color: 'var(--green)', fontSize: 14, fontWeight: 700,
               cursor: 'pointer', fontFamily: 'var(--font-head)', letterSpacing: 1,
-              marginBottom: 16, transition: 'all .2s'
-            }}>
+              marginBottom: 16,            }}>
               + CRIAR NOVO TIME
             </button>
 
@@ -180,7 +187,6 @@ export default function TeamPicker({ onSelect, onClose }: TeamPickerProps) {
                   <div key={ct.id} style={{
                     display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px',
                     background: 'var(--bg3)', borderRadius: 'var(--radius)', border: '1px solid var(--border)',
-                    transition: 'all .15s'
                   }}>
                     {/* Team color swatch / logo */}
                     <div style={{
@@ -209,7 +215,7 @@ export default function TeamPicker({ onSelect, onClose }: TeamPickerProps) {
                       <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)', fontFamily: 'var(--font-head)', letterSpacing: 0.5 }}>
                         {ct.name}
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+                      <div style={{ fontSize: 12, color: 'var(--text3)' }}>
                         {ct.players.length} jogador{ct.players.length !== 1 ? 'es' : ''}
                       </div>
                     </div>
@@ -237,15 +243,15 @@ export default function TeamPicker({ onSelect, onClose }: TeamPickerProps) {
                 {comingSoon ? 'Em breve!' : 'Nenhum time encontrado.'}
               </div>
             ) : teams.map((t, i) => (
-              <div
+              <button
+                type="button"
                 key={`${t.s}-${i}`}
                 onClick={() => onSelect({ name: t.name, color: t.color, accent: t.accent })}
                 style={{
                   display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
                   cursor: 'pointer', padding: '14px 8px', borderRadius: 'var(--radius)',
                   background: 'var(--bg2)', border: '1px solid var(--border)',
-                  boxShadow: 'none', transition: 'all .15s'
-                }}
+                  boxShadow: 'none', fontFamily: 'var(--font-body)',                }}
                 onMouseEnter={e => {
                   e.currentTarget.style.boxShadow = 'var(--shadow-card)';
                   e.currentTarget.style.borderColor = 'var(--green)';
@@ -257,13 +263,13 @@ export default function TeamPicker({ onSelect, onClose }: TeamPickerProps) {
               >
                 <TeamLogo team={t} size={48} />
                 <div style={{
-                  fontSize: 11, fontWeight: 600, color: 'var(--text)', textAlign: 'center',
+                  fontSize: 12, fontWeight: 600, color: 'var(--text)', textAlign: 'center',
                   lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2,
                   WebkitBoxOrient: 'vertical', overflow: 'hidden'
                 }}>
                   {t.name}
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         )}
@@ -274,13 +280,12 @@ export default function TeamPicker({ onSelect, onClose }: TeamPickerProps) {
 
 function TogBtn({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} style={{
+    <button onClick={onClick} aria-pressed={active} style={{
       display: 'flex', alignItems: 'center', gap: 5,
-      padding: '6px 14px', fontSize: 11, fontWeight: 700, letterSpacing: 0.5,
+      padding: '6px 14px', fontSize: 12, fontWeight: 700, letterSpacing: 0.5,
       cursor: 'pointer', background: active ? 'var(--green-dim)' : 'var(--bg3)',
       color: active ? 'var(--green)' : 'var(--text3)', border: 'none',
-      fontFamily: 'var(--font-body)', transition: 'all .15s'
-    }}>
+      fontFamily: 'var(--font-body)',    }}>
       {children}
     </button>
   );
@@ -288,11 +293,10 @@ function TogBtn({ active, onClick, children }: { active: boolean; onClick: () =>
 
 function ActionBtn({ onClick, color, title, children }: { onClick: () => void; color: string; title: string; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} title={title} style={{
-      width: 30, height: 30, borderRadius: 'var(--radius)', border: `1px solid ${color}33`,
+    <button onClick={onClick} title={title} aria-label={title} style={{
+      width: 34, height: 34, borderRadius: 'var(--radius)', border: `1px solid ${color}33`,
       background: `${color}15`, color, fontSize: 14, cursor: 'pointer',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      transition: 'all .15s'
     }}>
       {children}
     </button>

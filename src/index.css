@@ -24,11 +24,21 @@
     --red-hsl: 0 100% 66%;
     --yellow-card: #ffcc00;
     --text: #ffffff;
-    --text2: rgba(255,255,255,0.65);
-    --text3: rgba(255,255,255,0.40);
+    --text2: rgba(255,255,255,0.75);
+    --text3: rgba(255,255,255,0.55);
     --border: rgba(255,255,255,0.12);
     --border2: rgba(255,255,255,0.20);
     --radius: 10px;
+    color-scheme: dark;
+
+    /* Movimento: entra desacelerando, só transform e opacity */
+    --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --dur-fast: 180ms;
+    --dur-base: 320ms;
+    --dur-slow: 600ms;
     --shadow-card: 0 4px 16px rgba(0,0,0,.45);
     --font-head: 'Teko', sans-serif;
     --font-body: 'DM Sans', sans-serif;
@@ -94,9 +104,24 @@
   ::-webkit-scrollbar-thumb { background: var(--border2); }
 }
 
-@keyframes fadeUp {
+@keyframes vdj-enter {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes vdj-drop {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes vdj-pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes vdj-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes shake {
@@ -105,26 +130,27 @@
   75% { transform: translateX(8px); }
 }
 
-@keyframes slideLeft {
-  from { opacity: 0; transform: translateX(30px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes bounceIn {
-  0% { transform: scale(0); }
-  70% { transform: scale(1.2); }
-  100% { transform: scale(1); }
-}
-
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
 }
 
-@keyframes fadeSlide {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+/* Resposta ao toque: o botão afunda de leve. Cores trocam na hora. */
+button {
+  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
 }
+button:active:not(:disabled) { transform: scale(0.97); }
+
+/* Quem navega por teclado precisa ver onde está. */
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+[tabindex="-1"]:focus { outline: none; }
+
+.vdj-row { background: transparent; }
+.vdj-row:hover, .vdj-row:focus-visible { background: var(--green-dim); }
+.vdj-row:active:not(:disabled) { transform: none; }
 
 .btn-green, .btn-ghost, .btn-red {
   border: none;
@@ -132,7 +158,6 @@
   cursor: pointer;
   font-family: var(--font-body);
   font-weight: 600;
-  transition: all .2s;
   font-size: 12px;
   padding: 8px 16px;
 }
@@ -145,10 +170,25 @@
 
 .ev-count {
   position: absolute; top: -3px; right: -3px;
-  background: #fff; color: #111; font-size: 8px; font-weight: 800;
-  width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; color: #111; font-size: 10px; font-weight: 800;
+  width: 15px; height: 15px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font-body); box-shadow: 0 1px 3px rgba(0,0,0,.4);
 }
 
-.shake-anim { animation: shake .4s; }
+.shake-anim { animation: shake var(--dur-base) var(--ease-in-out); }
+
+/* Menos movimento: sobram só fades curtos. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes vdj-enter { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes vdj-drop { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes vdj-pop { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes shake { from { transform: none; } to { transform: none; } }
+  @keyframes pulse { from { opacity: 1; } to { opacity: 1; } }
+  * {
+    animation-duration: var(--dur-fast) !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-spin { animation-duration: 1s !important; }
+}

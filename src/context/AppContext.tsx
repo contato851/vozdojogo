@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Match, LiveState, SavedLive, Player, Team, LiveTeam } from '../data/types';
+import { Match, LiveState, SavedLive } from '../data/types';
 import {
   genId, newMatchData, saveMatches as saveMatchesToLS, loadMatches, saveLive as saveLiveToLS,
-  loadLive, clearLive as clearLiveLS, sortByNumber, sortStartersByNumber, initPlayerEvents, getClockElapsed, getClockMinute
+  loadLive, clearLive as clearLiveLS
 } from '../data/store';
+import { buildLiveTeam, syncLiveState } from '../data/syncLive';
 
 interface AppContextType {
   match: Match;
@@ -27,42 +28,9 @@ interface AppContextType {
   exportMatch: () => void;
   importMatch: (file: File) => void;
   savedIndicator: boolean;
-  isDemo: boolean;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
-
-// Patches name/number/coach corrections from `match` into an already-running
-// `liveState` by player id, without touching goals/cards/subs/clock — so a
-// typo fix in Escalação doesn't force a destructive "Reiniciar".
-function patchPlayer<P extends Player>(p: P, byId: Map<string, Player>): P {
-  const m = byId.get(p.id);
-  if (!m || (m.name === p.name && m.number === p.number)) return p;
-  return { ...p, name: m.name, number: m.number };
-}
-
-function patchList<P extends Player>(list: P[], byId: Map<string, Player>): P[] {
-  let changed = false;
-  const next = list.map(p => {
-    const q = patchPlayer(p, byId);
-    if (q !== p) changed = true;
-    return q;
-  });
-  return changed ? next : list;
-}
-
-function syncLiveTeamFromMatch(matchTeam: Team, liveTeam: LiveTeam): LiveTeam {
-  const pool = [...matchTeam.starters, ...matchTeam.reserves, ...(matchTeam.unlisted || [])];
-  const byId = new Map(pool.map(p => [p.id, p]));
-  const starters = patchList(liveTeam.starters, byId);
-  const reserves = patchList(liveTeam.reserves, byId);
-  const subsOut = patchList(liveTeam.subsOut, byId);
-  const coachChanged = matchTeam.coach !== liveTeam.coach;
-  if (starters === liveTeam.starters && reserves === liveTeam.reserves && subsOut === liveTeam.subsOut && !coachChanged) {
-    return liveTeam;
-  }
-  return { ...liveTeam, coach: matchTeam.coach, starters, reserves, subsOut };
-}
 
 export function useApp() {
   const ctx = useContext(AppContext);
@@ -120,33 +88,25 @@ export function AppProvider({ children, basePath = '' }: { children: React.React
     }
   }, [liveState, match.id, showSubs, showCur, curTab, liveView]);
 
-  // Non-destructive sync: a name/number/coach correction made in Escalação
-  // after transmission has started propagates into the live squad by player
-  // id, leaving goals/cards/subs/clock untouched (unlike resetLive).
+  // O que muda na Escalação (inclusive jogador adicionado depois do Narrar)
+  // chega ao Ao Vivo sem apagar gols, cartões, substituições ou cronômetro.
+  // Também roda após o "Desfazer", que restaura uma lista antiga.
   useEffect(() => {
-    setLiveState(prev => {
-      if (!prev) return prev;
-      const teamA = syncLiveTeamFromMatch(match.teamA, prev.teamA);
-      const teamB = syncLiveTeamFromMatch(match.teamB, prev.teamB);
-      if (teamA === prev.teamA && teamB === prev.teamB) return prev;
-      return { ...prev, teamA, teamB };
-    });
-  }, [match]);
+    if (!liveState) return;
+    const synced = syncLiveState(match, liveState);
+    if (synced !== liveState) setLiveState(synced);
+  }, [match, liveState]);
 
   const startLive = useCallback(() => {
-    const doSort = match.sortOrder !== 'manual';
-    const prep = (arr: Player[]) => {
-      const filtered = initPlayerEvents(arr.filter(p => p.name.trim()));
-      return doSort ? sortStartersByNumber(filtered) : filtered;
-    };
+    const sortOrder = match.sortOrder || 'number';
     const newLive: LiveState = {
-      sortOrder: match.sortOrder || 'number',
+      sortOrder,
       goalLog: [],
       fieldPos: {},
       fieldFlipped: false,
       clock: { running: false, elapsed: 0, startedAt: null },
-      teamA: { ...match.teamA, starters: prep(match.teamA.starters), reserves: sortByNumber(initPlayerEvents(match.teamA.reserves.filter(p => p.name.trim()))), subsOut: [] },
-      teamB: { ...match.teamB, starters: prep(match.teamB.starters), reserves: sortByNumber(initPlayerEvents(match.teamB.reserves.filter(p => p.name.trim()))), subsOut: [] },
+      teamA: buildLiveTeam(match.teamA, sortOrder),
+      teamB: buildLiveTeam(match.teamB, sortOrder),
     };
     setLiveState(newLive);
     setShowSubs(false);
@@ -222,7 +182,7 @@ export function AppProvider({ children, basePath = '' }: { children: React.React
       showSubs, setShowSubs, showCur, setShowCur, curTab, setCurTab,
       liveView, setLiveView, saveMatch, saveLiveState,
       startLive, resetLive, newMatch: newMatchFn, exportMatch: exportMatchFn,
-      importMatch: importMatchFn, savedIndicator, isDemo: basePath === '/demo'
+      importMatch: importMatchFn, savedIndicator
     }}>
       {children}
     </AppContext.Provider>

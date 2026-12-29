@@ -38,7 +38,8 @@ export default function NotesScreen() {
   };
 
   return (
-    <div style={{ animation: 'fadeUp .3s ease-out' }}>
+    <div style={{ animation: 'vdj-enter var(--dur-base) var(--ease-out)' }}>
+      <h1 className="sr-only">Notas</h1>
       <div style={{ textAlign: 'center', marginBottom: 14 }}>
         <span style={{ fontSize: 12, color: 'var(--text3)' }}>
           Anote curiosidades para consultar durante a transmissão ao vivo.
@@ -49,15 +50,16 @@ export default function NotesScreen() {
         background: 'var(--bg2)', border: '1px solid var(--border)',
         borderRadius: 'var(--radius)', padding: 20, marginBottom: 14
       }}>
-        <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 2 }}>Observações Gerais</div>
-        <div style={{ fontSize: 10, color: 'var(--text3)', marginBottom: 12 }}>Não ligadas a um time específico — pauta, patrocinador, árbitro, etc.</div>
+        <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 2 }}>Observações Gerais</h2>
+        <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 12 }}>Não ligadas a um time específico — pauta, patrocinador, árbitro, etc.</div>
         <textarea
+          aria-label="Observações gerais"
           value={match.generalNotes || ''}
           onChange={e => updateGeneralNotes(e.target.value)}
           placeholder="• Árbitro estreante na competição&#10;• Pauta do patrocinador aos 15min&#10;• Clássico regional, rivalidade histórica"
           style={{
             background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
-            padding: 12, color: 'var(--text)', fontSize: 13, width: '100%', outline: 'none',
+            padding: 12, color: 'var(--text)', fontSize: 13, width: '100%', 
             fontFamily: 'var(--font-body)', lineHeight: 1.8, resize: 'vertical', minHeight: 100
           }}
         />
@@ -76,17 +78,18 @@ export default function NotesScreen() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
                   <NoteTeamLogo teamName={t.name} logo={t.logo} color={t.color} accent={t.accent} size={38} />
                   <div>
-                    <div style={{ fontSize: 16, fontWeight: 700 }}>{t.name || 'TIME'}</div>
-                    <div style={{ fontSize: 10, color: 'var(--text3)' }}>Curiosidades e anotações</div>
+                    <h2 style={{ fontSize: 16, fontWeight: 700 }}>{t.name || 'TIME'}</h2>
+                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>Curiosidades e anotações</div>
                   </div>
                 </div>
                 <textarea
+                  aria-label={`Anotações sobre ${t.name || (tk === 'teamA' ? 'o time A' : 'o time B')}`}
                   value={t.curiosities}
                   onChange={e => updateCuriosities(tk, e.target.value)}
                   placeholder="• Invicto há 5 jogos&#10;• Artilheiro: João com 8 gols&#10;• Não perde em casa desde março"
                   style={{
                     background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
-                    padding: 12, color: 'var(--text)', fontSize: 13, width: '100%', outline: 'none',
+                    padding: 12, color: 'var(--text)', fontSize: 13, width: '100%', 
                     fontFamily: 'var(--font-body)', lineHeight: 1.8, resize: 'vertical', minHeight: 250
                   }}
                 />
