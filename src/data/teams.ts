@@ -287,6 +287,8 @@ export const TEAMS: TeamDBEntry[] = [
   { name: 'LAGUNA', s: 'LGN', color: '#006633', accent: '#ffd700' },
   { name: 'POTYGUAR SERIDÓ', s: 'PSE', color: '#1a1a1a', accent: '#ffffff' },
   { name: 'QFC', s: 'QFC', color: '#cc0000', accent: '#ffffff' },
+  { name: 'ALECRIM', s: 'ALE', color: '#006633', accent: '#ffffff' },
+  { name: 'PALMEIRA-RN', s: 'PAL', color: '#006633', accent: '#ffffff' },
   { name: 'SANTA CRUZ DE NATAL', s: 'SCN', color: '#003399', accent: '#ffffff' },
   // Rondônia
   { name: 'GUAPORÉ', s: 'GUP', color: '#006633', accent: '#ffffff' },
@@ -382,28 +384,29 @@ export const COMPETITIONS: Competition[] = [
   // Times ainda não preenchidos — adicionar manualmente, competição por competição.
   {
     id: 'brasileirao-serie-a', name: 'Brasileirão Série A', category: 'nacional', order: 1,
-    // Posições 18-20 (Chapecoense, Remo, Vasco) confirmadas só via Wikipédia, não por print do ge — o resto veio do print.
     teamNames: [
-      'PALMEIRAS', 'FLAMENGO', 'ATHLETICO-PR', 'FLUMINENSE', 'BAHIA', 'BRAGANTINO', 'CRUZEIRO',
-      'BOTAFOGO', 'CORINTHIANS', 'ATLÉTICO-MG', 'CORITIBA', 'SÃO PAULO', 'VITÓRIA', 'MIRASSOL',
-      'SANTOS', 'INTERNACIONAL', 'GRÊMIO', 'CHAPECOENSE', 'REMO', 'VASCO',
+      'PALMEIRAS', 'FLAMENGO', 'ATHLETICO-PR', 'FLUMINENSE', 'BAHIA', 'BRAGANTINO',
+      'CRUZEIRO', 'CORINTHIANS', 'ATLÉTICO-MG', 'CORITIBA', 'SÃO PAULO', 'VITÓRIA',
+      'MIRASSOL', 'SANTOS', 'GRÊMIO', 'VASCO', 'NOVORIZONTINO', 'JUVENTUDE',
+      'FORTALEZA', 'VILA NOVA',
     ],
   },
   {
     id: 'brasileirao-serie-b', name: 'Brasileirão Série B', category: 'nacional', order: 2,
     teamNames: [
-      'CRICIÚMA', 'JUVENTUDE', 'OPERÁRIO-PR', 'FORTALEZA', 'VILA NOVA', 'NOVORIZONTINO',
-      'ATLÉTICO-GO', 'CRB', 'GOIÁS', 'SPORT', 'ATHLETIC CLUB', 'SÃO BERNARDO', 'NÁUTICO',
-      'CUIABÁ', 'BOTAFOGO-SP', 'CEARÁ', 'LONDRINA', 'AVAÍ', 'AMERICA-MG', 'PONTE PRETA',
+      'BOTAFOGO', 'INTERNACIONAL', 'CHAPECOENSE', 'REMO', 'CRICIÚMA', 'OPERÁRIO-PR',
+      'ATLÉTICO-GO', 'CRB', 'GOIÁS', 'SPORT', 'ATHLETIC CLUB', 'SÃO BERNARDO',
+      'NÁUTICO', 'CUIABÁ', 'BOTAFOGO-SP', 'CEARÁ', 'MARINGÁ FC', 'SANTA CRUZ',
+      'FERROVIÁRIA', 'INTER DE LIMEIRA',
     ],
   },
   {
     id: 'brasileirao-serie-c', name: 'Brasileirão Série C', category: 'nacional', order: 3,
     teamNames: [
-      'BRUSQUE', 'GUARANI', 'BOTAFOGO-PB', 'INTER DE LIMEIRA', 'SANTA CRUZ', 'PAYSANDU',
-      'MARINGÁ FC', 'FERROVIÁRIA', 'YPIRANGA-RS', 'CAXIAS', 'FLORESTA', 'AMAZONAS FC',
-      'FIGUEIRENSE', 'ITUANO', 'VOLTA REDONDA', 'MARANHÃO AC', 'ITABAIANA', 'BARRA-SC',
-      'ANÁPOLIS', 'CONFIANÇA',
+      'AVAÍ', 'LONDRINA', 'AMERICA-MG', 'PONTE PRETA', 'BRUSQUE', 'GUARANI',
+      'BOTAFOGO-PB', 'PAYSANDU', 'YPIRANGA-RS', 'CAXIAS', 'FLORESTA', 'AMAZONAS FC',
+      'FIGUEIRENSE', 'ITUANO', 'VOLTA REDONDA', 'MARANHÃO AC', 'BARRA-SC', 'ANÁPOLIS',
+      'ABC', 'ASA', 'GAMA', 'GOIATUBA', 'NACIONAL-AM', 'UBERLÂNDIA',
     ],
   },
   { id: 'brasileirao-serie-d', name: 'Brasileirão Série D', category: 'nacional', order: 4, teamNames: [] },
@@ -432,7 +435,7 @@ export const COMPETITIONS: Competition[] = [
   { id: 'estadual-pe', name: 'Campeonato Pernambucano', category: 'regional_estadual', order: 17, teamNames: ['DECISÃO', 'MAGUARY', 'NÁUTICO', 'RETRÔ', 'SANTA CRUZ', 'SPORT', 'VITÓRIA DAS TABOCAS', 'CENTRAL-PE', 'ÍBIS', 'PETROLINA'] },
   { id: 'estadual-pi', name: 'Campeonato Piauiense', category: 'regional_estadual', order: 18, teamNames: ['ALTOS', 'ATLÉTICO PIAUIENSE', 'FLUMINENSE-PI', 'OEIRENSE', 'PIAUÍ', 'TERESINA', 'FLAMENGO-PI', 'RIVER-PI'] },
   { id: 'estadual-rj', name: 'Campeonato Carioca', category: 'regional_estadual', order: 19, teamNames: ['BANGU', 'BOAVISTA', 'BOTAFOGO', 'FLAMENGO', 'FLUMINENSE', 'MADUREIRA', 'NOVA IGUAÇU', 'PORTUGUESA-RJ', 'VASCO', 'VOLTA REDONDA', 'AMERICANO', 'SAMPAIO CORRÊA-RJ'] },
-  { id: 'estadual-rn', name: 'Campeonato Potiguar', category: 'regional_estadual', order: 20, teamNames: ['ABC', 'AMÉRICA-RN', 'GLOBO FC', 'LAGUNA', 'POTIGUAR-RN', 'POTYGUAR SERIDÓ', 'QFC', 'SANTA CRUZ DE NATAL'] },
+  { id: 'estadual-rn', name: 'Campeonato Potiguar', category: 'regional_estadual', order: 20, teamNames: ['ABC', 'ALECRIM', 'AMÉRICA-RN', 'LAGUNA', 'PALMEIRA-RN', 'POTIGUAR-RN', 'QFC', 'SANTA CRUZ DE NATAL'] },
   { id: 'estadual-ro', name: 'Campeonato Rondoniense', category: 'regional_estadual', order: 21, teamNames: ['BARCELONA-RO', 'GENUS', 'GUAPORÉ', 'JI-PARANÁ', 'PORTO VELHO', 'RONDONIENSE', 'ROLIM DE MOURA', 'VILHENA'] },
   { id: 'estadual-rr', name: 'Campeonato Roraimense', category: 'regional_estadual', order: 22, teamNames: ['ATLÉTICO RORAIMA', 'BARÉ', 'GAS-RR', 'MONTE RORAIMA', 'NÁUTICO-RR', 'REAL-RR', 'SÃO RAIMUNDO-RR'] },
   { id: 'estadual-rs', name: 'Campeonato Gaúcho', category: 'regional_estadual', order: 23, teamNames: ['CAXIAS', 'GRÊMIO', 'GUARANY DE BAGÉ', 'INTERNACIONAL', 'JUVENTUDE', 'MONSOON', 'NOVO HAMBURGO', 'SÃO JOSÉ-RS', 'SÃO LUIZ', 'YPIRANGA-RS', 'BRASIL-RS', 'PASSO FUNDO'] },

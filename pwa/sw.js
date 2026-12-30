@@ -50,6 +50,7 @@ self.addEventListener('fetch', event => {
 
   if (url.origin === self.location.origin) {
     if (request.mode === 'navigate') event.respondWith(page(request));
+    else if (url.pathname.startsWith('/escudos/')) event.respondWith(outside(request));
     else event.respondWith(caches.match(request, { cacheName: CACHE }).then(hit => hit || fetch(request)));
     return;
   }

@@ -133,6 +133,8 @@ const WIKI_TITLES: Record<string, string> = {
   'FREIPAULISTANO': 'Associação Desportiva Freipaulistano',
   'JUVENTUS-SP': 'Clube Atlético Juventus',
   'BATALHÃO': 'Batalhão Futebol Clube',
+  'ALECRIM': 'Alecrim Futebol Clube',
+  'PALMEIRA-RN': 'Palmeira Futebol Clube',
   'ADESG': 'Associação Desportiva Senador Guiomard',
   'ALTOS': 'Associação Atlética de Altos',
   'ASA': 'Agremiação Sportiva Arapiraquense',
@@ -166,20 +168,29 @@ const WIKI_TITLES: Record<string, string> = {
   'URT': 'União Recreativa dos Trabalhadores',
 };
 
-// Sem página própria na Wikipédia: a busca por texto trazia o escudo de outro
-// clube (ou uma foto). Melhor não mostrar nada do que mostrar errado.
-const NO_CREST = new Set([
-  'CRUZEIRO-AL',
-  'GUARAÍ',
-  'GUARANY',
-  'LAGUNA',
-  'SPORT SINOP',
-  'REAL-RR',
-]);
+// Escudos que a Wikipédia não tem: os arquivos ficam em public/escudos.
+export const LOCAL_CRESTS: Record<string, string> = {
+  'CRUZEIRO-AL': '/escudos/al-cruzeiro.png',
+  'PORTUGUESA-AP': '/escudos/ap-portuguesa.png',
+  'RIO NORTE': '/escudos/ap-rio-norte.png',
+  'FORTE FC': '/escudos/es-forte.png',
+  'MINAS DO SUL': '/escudos/mg-minas-do-sul.png',
+  'COMERCIAL-MS': '/escudos/ms-comercial.png',
+  'SPORT SINOP': '/escudos/mt-sport-sinop.png',
+  'SÃO RAIMUNDO-PA': '/escudos/pa-sao-raimundo.png',
+  'URUMAJÓ': '/escudos/pa-urumajo.png',
+  'SOUSA-PB': '/escudos/pb-sousa.png',
+  'DECISÃO': '/escudos/pe-decisao.png',
+  'TERESINA': '/escudos/pi-teresina.png',
+  'LAGUNA': '/escudos/rn-laguna.svg',
+  'REAL-RR': '/escudos/rr-real.png',
+  'GUARANY': '/escudos/se-guarany.png',
+  'BELA VISTA': '/escudos/to-bela-vista.png',
+  'GUARAÍ': '/escudos/to-guarai.png',
+};
 
 // undefined = a consulta falhou; não guardar, para tentar de novo depois.
 async function fetchWikiLogo(teamName: string): Promise<string | null | undefined> {
-  if (NO_CREST.has(teamName)) return null;
   const searchTerm = WIKI_OVERRIDES[teamName] || teamName;
   const searchQuery = WIKI_OVERRIDES[teamName] ? searchTerm : `${searchTerm} futebol clube`;
   
@@ -203,19 +214,22 @@ async function fetchWikiLogo(teamName: string): Promise<string | null | undefine
 }
 
 export function getTeamLogoUrl(teamName: string): string | null {
+  if (LOCAL_CRESTS[teamName]) return LOCAL_CRESTS[teamName];
   const cache = getLogoCache();
   return cache[teamName] !== undefined ? cache[teamName] : null;
 }
 
 export function useTeamLogo(teamName: string, overrideUrl?: string | null) {
+  // Escudo enviado pelo usuário vence; depois o arquivo local; só então a Wikipédia.
+  const fixedUrl = overrideUrl || LOCAL_CRESTS[teamName];
   const [logoUrl, setLogoUrl] = useState<string | null>(() =>
-    overrideUrl || getTeamLogoUrl(teamName)
+    fixedUrl || getTeamLogoUrl(teamName)
   );
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (overrideUrl) {
-      setLogoUrl(overrideUrl);
+    if (fixedUrl) {
+      setLogoUrl(fixedUrl);
       setLoading(false);
       return;
     }
@@ -244,7 +258,7 @@ export function useTeamLogo(teamName: string, overrideUrl?: string | null) {
       setLogoUrl(url ?? null);
       setLoading(false);
     });
-  }, [teamName, overrideUrl]);
+  }, [teamName, fixedUrl]);
 
   return { logoUrl, loading };
 }
@@ -252,7 +266,7 @@ export function useTeamLogo(teamName: string, overrideUrl?: string | null) {
 // Batch prefetch logos for visible teams
 export function prefetchLogos(teamNames: string[]) {
   const cache = getLogoCache();
-  const toFetch = teamNames.filter(n => cache[n] === undefined);
+  const toFetch = teamNames.filter(n => !LOCAL_CRESTS[n] && cache[n] === undefined);
   
   // Stagger requests to avoid rate limiting
   toFetch.forEach((name, i) => {
