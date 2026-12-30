@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { Fragment, useState, useEffect, useRef, useCallback } from 'react';
 import {
   Play, Pause, RotateCcw, Loader2, Check, Link, RadioTower, X,
   Square, List, Target, ChevronsUpDown, ArrowLeftRight, ArrowUp,
@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { LiveTeam, Player, LiveState } from '../data/types';
 import { FORMATIONS } from '../data/formations';
+import { MOBILE_FIELD_HEIGHT, defaultFieldPos, flipSides, mobileFieldLayout, mobileMarkerWidth } from '../lib/fieldLayout';
 import { formatClock, getClockElapsed, getClockMinute, sortStartersByNumber, teamScore, restoreSnapshot } from '../data/store';
 import { useTeamLogo } from '../hooks/useTeamLogo';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -33,7 +34,10 @@ function LiveTeamLogo({ teamName, size = 38, logo }: { teamName: string; size?: 
   );
 }
 
-export default function LiveScreen() {
+// sandbox: a zona de teste da página de venda usa esta mesma tela, sem
+// compartilhar, sem tela cheia e sem prender a tela do aparelho acesa.
+export default function LiveScreen({ sandbox = false }: { sandbox?: boolean }) {
+  const Heading = sandbox ? 'h2' : 'h1';
   const { match, liveState, setLiveState, showSubs, setShowSubs, showCur, setShowCur, curTab, setCurTab, liveView, setLiveView } = useApp();
   const isMobile = useIsMobile();
   const [mobileTeamTab, setMobileTeamTab] = useState<'teamA' | 'teamB'>('teamA');
@@ -43,7 +47,7 @@ export default function LiveScreen() {
   const [editMinuteValue, setEditMinuteValue] = useState('');
   const [infoTab, setInfoTab] = useState('partida');
   const clockRef = useRef<number>();
-  const [shareCode, setShareCode] = useState<string | null>(getCurrentShareCode());
+  const [shareCode, setShareCode] = useState<string | null>(sandbox ? null : getCurrentShareCode());
   const [sharing, setSharing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -51,7 +55,7 @@ export default function LiveScreen() {
   const [canUndo, setCanUndo] = useState(false);
 
   const ls = liveState;
-  useWakeLock();
+  useWakeLock(!sandbox);
 
   useEffect(() => {
     if (!openDropdown) return;
@@ -149,7 +153,7 @@ export default function LiveScreen() {
   const tA = ls.teamA;
   const tB = ls.teamB;
   const sidesFlipped = !!ls.fieldFlipped;
-  const flipSides = () => setLiveState(prev => prev ? { ...prev, fieldFlipped: !prev.fieldFlipped, fieldPos: {} } : prev);
+  const handleFlip = () => setLiveState(prev => prev ? flipSides(prev) : prev);
 
   const pushUndo = () => {
     undoStackRef.current.push(ls);
@@ -322,7 +326,7 @@ export default function LiveScreen() {
 
   return (
     <div style={{ animation: 'vdj-enter var(--dur-base) var(--ease-out)', background: 'var(--bg)' }}>
-      <h1 className="sr-only">Ao vivo: {tA.name || 'Time A'} contra {tB.name || 'Time B'}</h1>
+      <Heading className="sr-only">Ao vivo: {tA.name || 'Time A'} contra {tB.name || 'Time B'}</Heading>
       {/* Placar e cronômetro. No celular ficam presos no topo: o narrador
           não pode perder o tempo de vista ao descer pelo elenco. */}
       <div style={isMobile ? { position: 'sticky', top: 0, zIndex: 600, background: 'var(--bg)', padding: '6px 0', marginTop: -6 } : undefined}>
@@ -443,7 +447,7 @@ export default function LiveScreen() {
         {/* Share button + fullscreen -- desktop only, not useful/worth the
             space on a phone screen */}
         {!isMobile && <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 10 }}>
-              <button
+              {!sandbox && <button
                 onClick={handleShare}
                 disabled={sharing}
                 style={{
@@ -459,7 +463,7 @@ export default function LiveScreen() {
                   : copied ? <><Check size={13} /> Link copiado!</>
                   : shareCode ? <><Link size={13} /> Copiar Link</>
                   : <><RadioTower size={13} /> Compartilhar Ao Vivo</>}
-              </button>
+              </button>}
               {shareCode && (
                 <button
                   onClick={handleStopShare}
@@ -483,7 +487,7 @@ export default function LiveScreen() {
           >
             <Undo2 size={13} /> Desfazer
           </button>
-          <button
+          {!sandbox && <button
             onClick={toggleFullscreen}
             style={{
               display: 'flex', alignItems: 'center', gap: 6,
@@ -493,7 +497,7 @@ export default function LiveScreen() {
             }}
           >
             {isFullscreen ? <><Minimize size={13} /> Sair da Tela Cheia</> : <><Maximize size={13} /> Tela Cheia</>}
-          </button>
+          </button>}
         </div>}
 
         {/* Mobile has no right-click, so goal removal (and any other
@@ -565,7 +569,7 @@ export default function LiveScreen() {
         <ViewBtn active={liveView === 'list'} onClick={() => setLiveView('list')}><List size={12} /> Lista</ViewBtn>
         <ViewBtn active={liveView === 'field'} onClick={() => setLiveView('field')}><Target size={12} /> Campo Tático</ViewBtn>
         {liveView === 'list' && (
-          <button onClick={flipSides} className="btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, padding: '3px 10px' }}>
+          <button onClick={handleFlip} className="btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, padding: '3px 10px' }}>
             <ArrowLeftRight size={10} /> Inverter lados
           </button>
         )}
@@ -898,16 +902,16 @@ function TacticalField({ ls, setLiveState, match }: { ls: LiveState; setLiveStat
   const leftPrefix = flipped ? 'b' : 'a';
   const rightPrefix = flipped ? 'a' : 'b';
 
+  // No celular o campo fica em pé; fieldPos continua salvo no formato deitado.
+  const isMobile = useIsMobile();
+  const layout = isMobile ? mobileFieldLayout(leftForm, rightForm) : null;
+
   const getPos = (key: string, form: { pos: [number, number][] }, idx: number, isRight: boolean) => {
-    if (ls.fieldPos[key]) return ls.fieldPos[key];
-    if (idx >= form.pos.length) return { x: 50, y: 50 };
-    const [fx, fy] = form.pos[idx];
-    const px = isRight ? 97 - (fx / 50) * 45 : 3 + (fx / 50) * 45;
-    const py = 5 + (fy / 100) * 90;
-    return { x: px, y: py };
+    const saved = ls.fieldPos[key] || (idx < form.pos.length ? defaultFieldPos(form.pos[idx], isRight) : { x: 50, y: 50 });
+    return layout ? layout.toScreen(saved) : saved;
   };
 
-  const handlePointerDown = useCallback((e: React.MouseEvent | React.TouchEvent, key: string) => {
+  const handlePointerDown = (e: React.MouseEvent | React.TouchEvent, key: string) => {
     const el = (e.target as HTMLElement).closest('[data-pk]') as HTMLElement;
     if (!el || !fieldRef.current) return;
     e.preventDefault();
@@ -932,11 +936,11 @@ function TacticalField({ ls, setLiveState, match }: { ls: LiveState; setLiveStat
       const el = dragRef.current.el;
       const k = dragRef.current.key;
       el.style.zIndex = '10';
-      const px = parseFloat(el.style.left);
-      const py = parseFloat(el.style.top);
+      const dropped = { x: parseFloat(el.style.left), y: parseFloat(el.style.top) };
+      const saved = layout ? layout.toField(dropped) : dropped;
       setLiveState(prev => {
         if (!prev) return prev;
-        return { ...prev, fieldPos: { ...prev.fieldPos, [k]: { x: px, y: py } } };
+        return { ...prev, fieldPos: { ...prev.fieldPos, [k]: saved } };
       });
       dragRef.current = null;
       document.removeEventListener('mousemove', onMove);
@@ -949,7 +953,7 @@ function TacticalField({ ls, setLiveState, match }: { ls: LiveState; setLiveStat
     document.addEventListener('mouseup', onUp);
     document.addEventListener('touchmove', onMove, { passive: false });
     document.addEventListener('touchend', onUp);
-  }, [setLiveState]);
+  };
 
   const getEventIcons = (p: Player) => {
     const items: React.ReactNode[] = [];
@@ -966,10 +970,6 @@ function TacticalField({ ls, setLiveState, match }: { ls: LiveState; setLiveStat
     if (p.redCard) items.push(<Square key="r" size={8} fill="var(--red)" stroke="none" />);
     if (p.subIn) items.push(<ArrowUp key="s" size={9} />);
     return items;
-  };
-
-  const flipField = () => {
-    setLiveState(prev => prev ? { ...prev, fieldFlipped: !prev.fieldFlipped, fieldPos: {} } : prev);
   };
 
   const resetPos = () => {
@@ -991,12 +991,14 @@ function TacticalField({ ls, setLiveState, match }: { ls: LiveState; setLiveStat
           style={{
             position: 'absolute', transform: 'translate(-50%,-50%)', zIndex: 10,
             textAlign: 'center', cursor: 'grab',            userSelect: 'none', left: pos.x + '%', top: pos.y + '%',
-            opacity: p.redCard ? 0.4 : 1
+            opacity: p.redCard ? 0.4 : 1,
+            // Largura fixa no celular: sem isso, o nome de quem está na borda quebra ao meio.
+            ...(isMobile && { width: mobileMarkerWidth(form, i) + '%', display: 'flex', flexDirection: 'column', alignItems: 'center', touchAction: 'none' })
           }}
         >
           <div style={{
-            width: 36, height: 36, borderRadius: '50%', display: 'flex',
-            alignItems: 'center', justifyContent: 'center', fontSize: 18,
+            width: isMobile ? 28 : 36, height: isMobile ? 28 : 36, margin: '0 auto', borderRadius: '50%', display: 'flex',
+            alignItems: 'center', justifyContent: 'center', fontSize: isMobile ? 14 : 18,
             fontWeight: 900, fontFamily: 'var(--font-head)', letterSpacing: 0,
             boxShadow: '0 3px 10px rgba(0,0,0,0.5)',
             border: p.redCard ? '2px solid var(--red)' : '2px solid rgba(255,255,255,0.3)',
@@ -1005,16 +1007,20 @@ function TacticalField({ ls, setLiveState, match }: { ls: LiveState; setLiveStat
             {p.number || (i + 1)}
           </div>
           <div style={{
-            fontSize: 12, fontWeight: 700, color: '#fff',
-            textShadow: '0 1px 4px rgba(0,0,0,0.8)', marginTop: 2,
-            letterSpacing: 0.3, maxWidth: 70, lineHeight: 1.2,
-            textAlign: 'center', wordBreak: 'break-word',
+            fontSize: isMobile ? 11 : 12, fontWeight: 700, color: '#fff',
+            textShadow: '0 1px 4px rgba(0,0,0,0.8)', margin: '2px auto 0',
+            letterSpacing: isMobile ? 0 : 0.3, maxWidth: isMobile ? '100%' : 70, lineHeight: 1.2,
+            textAlign: 'center', wordBreak: isMobile ? 'normal' : 'break-word',
             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
-            overflow: 'hidden'
+            overflow: 'hidden', textOverflow: 'ellipsis'
           }}>
             {p.name}
           </div>
-          {evts.length > 0 && <div style={{ display: 'flex', gap: 3, justifyContent: 'center', fontSize: 11, color: '#fff' }}>{evts}</div>}
+          {evts.length > 0 && <div style={{
+            display: 'flex', gap: 3, justifyContent: 'center', fontSize: 11, color: '#fff',
+            // No celular os eventos viram um selo em cima do círculo, sem ocupar outra linha.
+            ...(isMobile && { position: 'absolute', top: -7, left: '50%', transform: 'translateX(-50%)', alignItems: 'center', gap: 2, padding: '1px 3px', borderRadius: 6, background: 'rgba(0,0,0,0.65)', fontSize: 10, lineHeight: 1.2, whiteSpace: 'nowrap' })
+          }}>{evts}</div>}
         </div>
       );
     });
@@ -1025,22 +1031,47 @@ function TacticalField({ ls, setLiveState, match }: { ls: LiveState; setLiveStat
   const leftLabel = leftForm.label;
   const rightLabel = rightForm.label;
 
+  const line = '2px solid rgba(255,255,255,0.7)';
+  const lineFill = 'rgba(255,255,255,0.7)';
+  const stripes = (deg: number) => `repeating-linear-gradient(${deg}deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 9.09%,rgba(0,0,0,0.04) 9.09%,rgba(0,0,0,0.04) 18.18%)`;
+  const teamLabel = (name: string, label: string) => (
+    <span>{name}: <strong style={{ color: 'var(--text2)', whiteSpace: 'nowrap' }}>{label}</strong></span>
+  );
+  const fieldButtons = (
+    <div style={{ display: 'flex', gap: 4 }}>
+      <button onClick={() => setLiveState(prev => prev ? flipSides(prev) : prev)} className="btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, padding: isMobile ? '7px 12px' : '3px 10px' }}><ArrowLeftRight size={10} /> Inverter lados</button>
+      <button onClick={resetPos} className="btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, padding: isMobile ? '7px 12px' : '3px 10px' }}><RotateCcw size={10} /> Resetar</button>
+    </div>
+  );
+
   return (
     <div>
-      <div style={{ position: 'relative', width: '100%', paddingTop: '62%', background: '#3a8c3f', borderRadius: 'var(--radius)', overflow: 'hidden', border: '2px solid rgba(255,255,255,0.15)', marginBottom: 12 }}>
+      {isMobile && <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--text3)', marginBottom: 6 }}>{teamLabel(leftName, leftLabel)}</div>}
+      <div style={{ position: 'relative', width: '100%', ...(isMobile ? { maxWidth: 480, height: MOBILE_FIELD_HEIGHT, margin: '0 auto 12px' } : { paddingTop: '62%', margin: '0 0 12px' }), background: '#3a8c3f', borderRadius: 'var(--radius)', overflow: 'hidden', border: '2px solid rgba(255,255,255,0.15)' }}>
         <div key={String(flipped)} ref={fieldRef} style={{ position: 'absolute', inset: 0, animation: 'vdj-fade var(--dur-base) var(--ease-out)' }}>
           {/* Grass stripes */}
-          <div style={{ position: 'absolute', inset: 0, background: 'repeating-linear-gradient(90deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 9.09%,rgba(0,0,0,0.04) 9.09%,rgba(0,0,0,0.04) 18.18%)' }} />
+          <div style={{ position: 'absolute', inset: 0, background: stripes(isMobile ? 180 : 90) }} />
           {/* Field lines */}
-          <div style={{ position: 'absolute', inset: '3%', border: '2px solid rgba(255,255,255,0.7)' }} />
-          <div style={{ position: 'absolute', left: '50%', top: '3%', bottom: '3%', width: 2, background: 'rgba(255,255,255,0.7)' }} />
-          <div style={{ position: 'absolute', left: '50%', top: '50%', width: '16%', paddingTop: '16%', transform: 'translate(-50%,-50%)', border: '2px solid rgba(255,255,255,0.7)', borderRadius: '50%' }} />
-          <div style={{ position: 'absolute', left: '50%', top: '50%', width: 6, height: 6, background: 'rgba(255,255,255,0.7)', borderRadius: '50%', transform: 'translate(-50%,-50%)' }} />
+          <div style={{ position: 'absolute', inset: '3%', border: line }} />
+          <div style={{ position: 'absolute', ...(isMobile ? { top: '50%', left: '3%', right: '3%', height: 2 } : { left: '50%', top: '3%', bottom: '3%', width: 2 }), background: lineFill }} />
+          <div style={{ position: 'absolute', left: '50%', top: '50%', width: isMobile ? '28%' : '16%', paddingTop: isMobile ? '28%' : '16%', transform: 'translate(-50%,-50%)', border: line, borderRadius: '50%' }} />
+          <div style={{ position: 'absolute', left: '50%', top: '50%', width: 6, height: 6, background: lineFill, borderRadius: '50%', transform: 'translate(-50%,-50%)' }} />
           {/* Penalty areas */}
-          <div style={{ position: 'absolute', left: '3%', top: '22%', width: '12%', bottom: '22%', border: '2px solid rgba(255,255,255,0.7)', borderLeft: 'none' }} />
-          <div style={{ position: 'absolute', right: '3%', top: '22%', width: '12%', bottom: '22%', border: '2px solid rgba(255,255,255,0.7)', borderRight: 'none' }} />
-          <div style={{ position: 'absolute', left: '3%', top: '35%', width: '5%', bottom: '35%', border: '2px solid rgba(255,255,255,0.7)', borderLeft: 'none' }} />
-          <div style={{ position: 'absolute', right: '3%', top: '35%', width: '5%', bottom: '35%', border: '2px solid rgba(255,255,255,0.7)', borderRight: 'none' }} />
+          {isMobile ? (
+            <Fragment key="em-pe">
+              <div style={{ position: 'absolute', top: '3%', left: '22%', right: '22%', height: '12%', border: line, borderTop: 'none' }} />
+              <div style={{ position: 'absolute', bottom: '3%', left: '22%', right: '22%', height: '12%', border: line, borderBottom: 'none' }} />
+              <div style={{ position: 'absolute', top: '3%', left: '35%', right: '35%', height: '5%', border: line, borderTop: 'none' }} />
+              <div style={{ position: 'absolute', bottom: '3%', left: '35%', right: '35%', height: '5%', border: line, borderBottom: 'none' }} />
+            </Fragment>
+          ) : (
+            <Fragment key="deitado">
+              <div style={{ position: 'absolute', left: '3%', top: '22%', width: '12%', bottom: '22%', border: line, borderLeft: 'none' }} />
+              <div style={{ position: 'absolute', right: '3%', top: '22%', width: '12%', bottom: '22%', border: line, borderRight: 'none' }} />
+              <div style={{ position: 'absolute', left: '3%', top: '35%', width: '5%', bottom: '35%', border: line, borderLeft: 'none' }} />
+              <div style={{ position: 'absolute', right: '3%', top: '35%', width: '5%', bottom: '35%', border: line, borderRight: 'none' }} />
+            </Fragment>
+          )}
 
           {tA.starters.length + tB.starters.length === 0 && (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
@@ -1056,14 +1087,18 @@ function TacticalField({ ls, setLiveState, match }: { ls: LiveState; setLiveStat
       </div>
 
       {/* Formation labels + buttons */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '-8px 8px 10px', fontSize: 12, color: 'var(--text3)' }}>
-        <span>{leftName}: <strong style={{ color: 'var(--text2)' }}>{leftLabel}</strong></span>
-        <div style={{ display: 'flex', gap: 4 }}>
-          <button onClick={flipField} className="btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, padding: '3px 10px' }}><ArrowLeftRight size={10} /> Inverter lados</button>
-          <button onClick={resetPos} className="btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, padding: '3px 10px' }}><RotateCcw size={10} /> Resetar</button>
+      {isMobile ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, margin: '-6px 0 10px', fontSize: 12, color: 'var(--text3)' }}>
+          {teamLabel(rightName, rightLabel)}
+          {fieldButtons}
         </div>
-        <span><strong style={{ color: 'var(--text2)' }}>{rightLabel}</strong> :{rightName}</span>
-      </div>
+      ) : (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '-8px 8px 10px', fontSize: 12, color: 'var(--text3)' }}>
+          <span>{leftName}: <strong style={{ color: 'var(--text2)' }}>{leftLabel}</strong></span>
+          {fieldButtons}
+          <span><strong style={{ color: 'var(--text2)' }}>{rightLabel}</strong> :{rightName}</span>
+        </div>
+      )}
     </div>
   );
 }

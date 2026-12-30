@@ -1,155 +1,215 @@
-import { useState } from 'react';
-import { Users, Target, Activity } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import { Check, Plus, X } from 'lucide-react';
 import Logo from './Logo';
-import LoginScreen from './LoginScreen';
-import heroNarrador from '../assets/hero-narrador.jpg';
+import TestZone from './TestZone';
+import liveShot from '../assets/tela-ao-vivo.jpg';
+import fieldShot from '../assets/tela-campo.jpg';
+import { useAuth } from '../context/AuthContext';
 import { PRICE_LABEL } from '../data/plan';
+import './LandingPage.css';
 
-const FEATURES = [
-  {
-    icon: Users,
-    title: 'Monte a escalação em segundos',
-    desc: 'Selecione o time, preencha os jogadores e está pronto.',
-  },
-  {
-    icon: Target,
-    title: 'Visualize no seu estilo',
-    desc: 'Veja os jogadores em lista ou campo tático. Ajuste como quiser.',
-  },
-  {
-    icon: Activity,
-    title: 'Controle total ao vivo',
-    desc: 'Gols, cartões, substituições e cronômetro. Tudo com um clique.',
-  },
+// Vídeo da página: cole aqui o endereço do "iframe" (Cloudflare Stream).
+// Com endereço, o vídeo entra na abertura no lugar da imagem do app.
+const PAGE_VIDEO = '';
+
+const BUY = '/login?conta=nova';
+
+const PAPER = [
+  ['Substituição', 'Riscar um nome, escrever outro e achar na hora', 'Toca em quem sai e escolhe quem entra'],
+  ['Gol', 'Anotar o minuto e acertar o placar', 'Um toque: placar e minuto entram sozinhos'],
+  ['Segundo amarelo', 'Lembrar quem já tinha cartão', 'O vermelho acende sozinho'],
+  ['Próximo jogo', 'Escrever tudo de novo', 'O elenco salvo volta com você'],
 ];
 
-export default function LandingPage() {
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+const MORE = [
+  ['Monte uma vez', 'Digite na ordem que vier: pelo número, a lista se arruma. O elenco fica salvo na sua conta. Time de várzea ou de base, você cria.'],
+  ['Suas anotações à mão', 'Tabu, artilheiro, patrocinador: o que você quer soltar no meio do jogo.'],
+  ['A equipe acompanha', 'Você manda o link do computador ou tablet. Comentarista e repórter veem o jogo pelo celular.'],
+  ['Sinal ruim no estádio', 'Depois de aberto uma vez com internet, ele abre sem sinal. E dá para instalar como aplicativo.'],
+];
 
-  const goToAuth = (mode: 'login' | 'signup') => {
-    setAuthMode(mode);
-    document.getElementById('entrar')?.scrollIntoView({ behavior: 'smooth' });
-  };
+const FAQ = [
+  ['A escalação já vem pronta?', 'Não. Você digita os jogadores, ou usa um elenco que salvou antes.'],
+  ['Meu time não está na lista. E agora?', 'Você cria o time e o elenco. Fica salvo na sua conta.'],
+  ['Preciso de computador?', 'Não, funciona no celular. Mas rende mais no computador ou tablet (de preferência deitado): os dois times aparecem lado a lado e é de lá que você manda o link para a equipe.'],
+  ['Preciso de internet no estádio?', 'Para o primeiro acesso, sim. Depois ele abre sem sinal, e a partida fica salva no aparelho. O link para a equipe precisa de internet.'],
+  ['Posso usar em mais de um aparelho?', 'Sim, com a mesma conta. Elencos e times salvos aparecem nos dois; a partida em andamento fica no aparelho onde foi montada.'],
+  ['É mensalidade?', `Não. São ${PRICE_LABEL} uma vez, por um ano. Nada é cobrado de novo sem você pedir.`],
+  ['Como eu pago?', 'Pix ou cartão, pelo Mercado Pago. O acesso libera assim que o pagamento é confirmado.'],
+  ['E se eu não gostar?', 'Você tem 7 dias para desistir e receber o dinheiro de volta.'],
+];
+
+const scrollTo = (id: string) => (e: React.MouseEvent) => {
+  e.preventDefault();
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById(id)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+};
+
+export default function LandingPage() {
+  const { user } = useAuth();
+  const heroActions = useRef<HTMLDivElement>(null);
+  const testZone = useRef<HTMLElement>(null);
+  const pricing = useRef<HTMLElement>(null);
+  const [showBar, setShowBar] = useState(false);
+
+  // Botão de compra no rodapé do celular: aparece depois da abertura e some
+  // na zona de teste e no preço, que têm os próprios botões.
+  useEffect(() => {
+    const hero = heroActions.current;
+    const own = [testZone.current, pricing.current].filter(Boolean) as Element[];
+    if (!hero || !('IntersectionObserver' in window)) return;
+    let passedHero = false;
+    const covered = new Set<Element>();
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.target === hero) passedHero = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+        else if (entry.isIntersecting) covered.add(entry.target);
+        else covered.delete(entry.target);
+      });
+      setShowBar(passedHero && covered.size === 0);
+    });
+    [hero, ...own].forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, [user]);
+
+  if (user) return <Navigate to="/escalacao" replace />;
 
   return (
-    <div>
-      {/* === HERO === */}
-      <div style={{ padding: '80px clamp(20px, 6vw, 80px) 64px', textAlign: 'center' }}>
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 28 }}>
-          <Logo size="lg" />
-        </div>
-        <h1 style={{
-          fontFamily: 'var(--font-head)', fontSize: 'clamp(40px, 5vw, 64px)', fontWeight: 700,
-          color: 'var(--text)', letterSpacing: 1, lineHeight: 1.15,
-          maxWidth: 900, margin: '0 auto 20px'
-        }}>
-          Tudo que você precisa pra narrar.
-        </h1>
-        <img
-          src={heroNarrador}
-          alt="Narrador usando o Voz do Jogo em uma cabine de transmissão"
-          style={{
-            width: '100%', maxWidth: 1000, borderRadius: 'var(--radius)',
-            margin: '0 auto 32px', display: 'block', boxShadow: 'var(--shadow-card)'
-          }}
-        />
-        <p style={{
-          fontSize: 18, color: 'var(--text2)', maxWidth: 640,
-          margin: '0 auto 36px', lineHeight: 1.6
-        }}>
-          Escalação, substituições, cartões, gols e cronômetro — numa tela só.
-          Feito por narradores, pra narradores.
-        </p>
+    <div className="lp">
+      <header className="lp-wrap lp-top">
+        <Logo size="sm" />
+        <Link to="/login" className="lp-enter">Entrar</Link>
+      </header>
 
-        <div style={{
-          display: 'flex', gap: 32, justifyContent: 'center', alignItems: 'flex-start',
-          flexWrap: 'wrap'
-        }}>
-          <div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 10 }}>
-              Já tem acesso?
-            </div>
-            <button
-              onClick={() => goToAuth('login')}
-              className="btn-green"
-              style={{
-                padding: '14px 40px', fontSize: 15,
-                letterSpacing: 1, border: 'none', cursor: 'pointer'
-              }}
-            >
-              ENTRAR
-            </button>
+      <main>
+        <div className="lp-wrap lp-hero">
+          <h1>Montei pra minha narração.<br />Se ajudar na sua, usa também.</h1>
+          <p>Pra quem narra futebol: escalação, placar, cartões, substituições e cronômetro numa tela só, para você olhar menos pro papel e mais pro jogo.</p>
+          <div className="lp-actions" ref={heroActions}>
+            <Link className="lp-btn solid" to={BUY}>Quero usar: {PRICE_LABEL} por 1 ano</Link>
+            <a className="lp-btn ghost" href="#teste" onClick={scrollTo('teste')}>Testar agora</a>
           </div>
-          <div>
-            <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 10 }}>
-              {PRICE_LABEL} por 1 ano, sem mensalidade
+          <p className="lp-small">Pagamento único, sem mensalidade, com 7 dias para desistir.<br />Rende mais no computador ou tablet. No celular também funciona.</p>
+
+          {PAGE_VIDEO ? (
+            <div className="lp-shot lp-video">
+              <iframe src={PAGE_VIDEO} title="Como o Voz do Jogo funciona" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
             </div>
-            <button
-              onClick={() => goToAuth('signup')}
-              style={{
-                padding: '14px 40px', fontSize: 15, letterSpacing: 1,
-                background: 'transparent', color: 'var(--green)',
-                border: '2px solid var(--green)', borderRadius: 'var(--radius)',
-                cursor: 'pointer', fontFamily: 'var(--font-body)', fontWeight: 700
-              }}
-            >
-              QUERO MEU ACESSO
-            </button>
-          </div>
+          ) : (
+            <>
+              <img className="lp-shot" src={liveShot} width={1800} height={1296}
+                alt="Tela ao vivo do Voz do Jogo: placar, cronômetro, gols e as duas escalações lado a lado" />
+              {import.meta.env.DEV && <p className="lp-small">Rascunho: quando houver vídeo, ele entra no lugar desta imagem.</p>}
+            </>
+          )}
         </div>
 
+        <section className="lp-light">
+          <div className="lp-wrap lp-compare">
+            <div className="lp-story">
+              <h2>Do papelzinho pra tela</h2>
+              <p>Comecei a narrar em 2024, treinando em cima dos jogos da Copinha na CazéTV.</p>
+              <p>Quase todo narrador que eu conheço usa o papelzinho, com nome e número. Eu montei um PowerPoint pra mim. Ficou mais moderno, mas a cada substituição era apagar um nome e digitar outro, e isso tomava tempo demais.</p>
+              <p>Aí, com a ajuda da IA, fui construindo um sisteminha meu. Já tem mais de um ano. Agora ele pode ser seu também.</p>
+              <p className="lp-sign">Johnny, narrador</p>
+            </div>
+            <div>
+              <table className="lp-table">
+                <thead>
+                  <tr><th scope="col"><span className="sr-only">Lance</span></th><th scope="col">No papel</th><th scope="col">No Voz do Jogo</th></tr>
+                </thead>
+                <tbody>
+                  {PAPER.map(([what, paper, app]) => (
+                    <tr key={what}><th scope="row">{what}</th><td data-col="No papel">{paper}</td><td data-col="No Voz do Jogo">{app}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+              <Link className="lp-btn solid" to={BUY}>Quero usar: {PRICE_LABEL} por 1 ano</Link>
+            </div>
+          </div>
+        </section>
 
-        <div style={{
-          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: 20, maxWidth: 1100, margin: '64px auto 0', textAlign: 'left'
-        }}>
-          {FEATURES.map(({ icon: Icon, title, desc }) => (
-            <div key={title} style={{
-              background: 'var(--bg2)', border: '1px solid var(--border)',
-              borderRadius: 'var(--radius)', padding: 20
-            }}>
-              <Icon size={22} color="var(--green)" style={{ marginBottom: 12 }} />
-              <div style={{
-                fontFamily: 'var(--font-head)', fontSize: 18, fontWeight: 700,
-                color: 'var(--text)', letterSpacing: 0.5, marginBottom: 6
-              }}>
-                {title}
+        <section id="teste" className="lp-test" ref={testZone}>
+          <div className="lp-wrap">
+            <h2>Testa aí. É a mesma tela do jogo.</h2>
+            <p className="lp-lead">Times inventados, segundo tempo rolando. Pode clicar à vontade: nada é salvo.</p>
+            <p className="lp-phone">No celular aparece um time de cada vez. No computador ou tablet, os dois ficam lado a lado.</p>
+            <TestZone />
+            <div className="lp-after">
+              <Link className="lp-btn solid" to={BUY}>Quero usar: {PRICE_LABEL} por 1 ano</Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-light">
+          <div className="lp-wrap">
+            <h2 className="lp-center">Os times já estão lá</h2>
+            <p className="lp-lead">Séries A, B, C e os 27 estaduais de 2027, com cores e escudo. A escalação você digita.</p>
+            <figure className="lp-field">
+              <img src={fieldShot} width={1400} height={854} loading="lazy"
+                alt="Campo tático com os 22 jogadores posicionados, mostrando gols, cartões e substituição" />
+              <figcaption>Além da lista, o campo tático. Se da sua cabine o ataque é para o outro lado, é só inverter.</figcaption>
+            </figure>
+            <div className="lp-more">
+              {MORE.map(([title, text]) => (
+                <div key={title}>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-pricing" id="preco" ref={pricing}>
+          <div className="lp-wrap">
+            <h2 className="lp-center">Pronto para os estaduais de 2027</h2>
+            <div className="lp-price">
+              <div>
+                <div className="lp-value">{PRICE_LABEL}</div>
+                <p>Um ano de acesso, pago uma vez. Dá cerca de R$ 8 por mês.</p>
+                <Link className="lp-btn solid" to={BUY}>Quero meu acesso</Link>
               </div>
-              <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.5 }}>
-                {desc}
-              </div>
+              <ul>
+                {['Times de 2027 já cadastrados', 'Computador e tablet, e funciona no celular',
+                  'Pix ou cartão, pelo Mercado Pago', 'Sem mensalidade e sem renovação automática',
+                  '7 dias para desistir e receber o dinheiro de volta'].map(item => (
+                  <li key={item}><Check size={20} aria-hidden="true" />{item}</li>
+                ))}
+              </ul>
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* === LOGIN === */}
-      <div id="entrar" style={{ borderTop: '1px solid var(--border)' }}>
-        <LoginScreen embedded initialMode={authMode} />
-      </div>
-
-      {/* === VÍDEO === */}
-      <div style={{ borderTop: '1px solid var(--border)', padding: '64px clamp(20px, 6vw, 80px)', textAlign: 'center' }}>
-        <div style={{
-          fontFamily: 'var(--font-head)', fontSize: 26, fontWeight: 700,
-          color: 'var(--text)', letterSpacing: 0.5, marginBottom: 28
-        }}>
-          Veja como funciona
-        </div>
-        <div style={{
-          maxWidth: 960, margin: '0 auto', borderRadius: 'var(--radius)',
-          overflow: 'hidden', border: '1px solid var(--border)'
-        }}>
-          <div style={{ aspectRatio: '16 / 9', background: 'var(--bg2)' }}>
-            <iframe
-              src="https://customer-k16ug8xgkfk7c611.cloudflarestream.com/4f1a14e57fc3ad43565490e8990d8a6d/iframe?poster=https%3A%2F%2Fcustomer-k16ug8xgkfk7c611.cloudflarestream.com%2F4f1a14e57fc3ad43565490e8990d8a6d%2Fthumbnails%2Fthumbnail.jpg%3Ftime%3D%26height%3D600"
-              loading="lazy"
-              style={{ border: 'none', display: 'block', width: '100%', height: '100%' }}
-              allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
-              allowFullScreen
-            />
           </div>
-        </div>
+        </section>
+
+        <section className="lp-light">
+          <div className="lp-wrap lp-doubts">
+            <h2>O que ele não faz</h2>
+            <ul className="lp-not">
+              <li><X size={18} aria-hidden="true" />Não traz os jogadores. Time, cores e escudo já vêm; a escalação você digita, ou usa um elenco que salvou.</li>
+              <li><X size={18} aria-hidden="true" />Não traz estatística nem histórico dos jogadores.</li>
+              <li><X size={18} aria-hidden="true" />Não transmite o jogo. A voz continua sendo a sua.</li>
+            </ul>
+            <div className="lp-faq">
+              <h2>Perguntas que todo mundo faz</h2>
+              {FAQ.map(([question, answer]) => (
+                <details key={question}>
+                  <summary>{question}<Plus size={18} aria-hidden="true" /></summary>
+                  <p>{answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="lp-foot">
+        <h2>Boa transmissão.</h2>
+        <Link className="lp-btn solid" to={BUY}>Quero usar: {PRICE_LABEL} por 1 ano</Link>
+      </footer>
+
+      <div className={`lp-bar${showBar ? ' on' : ''}`} {...(showBar ? {} : { inert: '' })}>
+        <Link className="lp-btn solid" to={BUY}>Quero usar: {PRICE_LABEL} por 1 ano</Link>
       </div>
     </div>
   );

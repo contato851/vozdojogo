@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 
 // Impede a tela de apagar durante a transmissão. O navegador solta o bloqueio
 // quando a aba sai da frente, por isso ele é pedido de novo na volta.
-export function useWakeLock() {
+export function useWakeLock(enabled = true) {
   useEffect(() => {
-    if (!('wakeLock' in navigator)) return;
+    if (!enabled || !('wakeLock' in navigator)) return;
     let lock: WakeLockSentinel | null = null;
     let active = true;
 
@@ -26,5 +26,5 @@ export function useWakeLock() {
       document.removeEventListener('visibilitychange', onVisible);
       lock?.release().catch(() => {});
     };
-  }, []);
+  }, [enabled]);
 }

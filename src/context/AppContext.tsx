@@ -188,3 +188,29 @@ export function AppProvider({ children, basePath = '' }: { children: React.React
     </AppContext.Provider>
   );
 }
+
+// Partida de mentira para a zona de teste da página de venda: vive só na
+// memória. Não lê nem grava nada no aparelho, para não encostar na partida
+// de ninguém.
+export function SandboxProvider({ match, initialLive, children }: {
+  match: Match; initialLive: () => LiveState; children: React.ReactNode;
+}) {
+  const [liveState, setLiveState] = useState<LiveState | null>(initialLive);
+  const [showSubs, setShowSubs] = useState(false);
+  const [showCur, setShowCur] = useState(false);
+  const [curTab, setCurTab] = useState('a');
+  const [liveView, setLiveView] = useState('list');
+  const nothing = () => {};
+
+  return (
+    <AppContext.Provider value={{
+      match, setMatch: nothing, liveState, setLiveState,
+      showSubs, setShowSubs, showCur, setShowCur, curTab, setCurTab,
+      liveView, setLiveView, saveMatch: nothing, saveLiveState: nothing,
+      startLive: nothing, resetLive: nothing, newMatch: nothing, exportMatch: nothing,
+      importMatch: nothing, savedIndicator: false,
+    }}>
+      {children}
+    </AppContext.Provider>
+  );
+}

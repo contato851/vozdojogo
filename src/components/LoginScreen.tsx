@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Navigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import Logo from './Logo';
 import BuySteps from './BuySteps';
@@ -7,7 +7,9 @@ import CheckEmail from './CheckEmail';
 import { PRICE_LABEL } from '../data/plan';
 import { useAuth } from '../context/AuthContext';
 
-export default function LoginScreen({ embedded = false, initialMode = 'login' }: { embedded?: boolean; initialMode?: 'login' | 'signup' }) {
+export default function LoginScreen() {
+  // "Quero meu acesso", na página de venda, chega como /login?conta=nova.
+  const initialMode = useSearchParams()[0].get('conta') === 'nova' ? 'signup' : 'login';
   const { user, loading: authLoading, signIn, signUp, resetPassword } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,12 +19,6 @@ export default function LoginScreen({ embedded = false, initialMode = 'login' }:
   const [mode, setMode] = useState<'login' | 'signup' | 'reset'>(initialMode);
 
   const [sentTo, setSentTo] = useState<string | null>(null);
-
-  useEffect(() => {
-    setMode(initialMode);
-    setMsg(null);
-    setSentTo(null);
-  }, [initialMode]);
 
   if (authLoading) return null;
   if (user) return <Navigate to="/escalacao" replace />;
@@ -87,19 +83,12 @@ export default function LoginScreen({ embedded = false, initialMode = 'login' }:
           <CheckEmail email={sentTo} onBack={() => setSentTo(null)}
             onLogin={() => { setSentTo(null); setMode('login'); setMsg(null); }} />
         ) : (<>
-        {!embedded && (
-          <>
-            <div style={{ marginBottom: 12, display: 'flex', justifyContent: 'center' }}>
-              <Logo size="lg" />
-            </div>
-            <div style={{
-              color: 'var(--text2)', fontSize: 13, marginBottom: 32,
-              letterSpacing: 1
-            }}>
-              FERRAMENTA PROFISSIONAL PARA NARRADORES
-            </div>
-          </>
-        )}
+        <Link to="/" style={{ marginBottom: 12, display: 'flex', justifyContent: 'center' }} aria-label="Voltar para a página inicial">
+          <Logo size="lg" />
+        </Link>
+        <div style={{ color: 'var(--text2)', fontSize: 13, marginBottom: 32, letterSpacing: 1 }}>
+          FERRAMENTA PROFISSIONAL PARA NARRADORES
+        </div>
         {signingUp && (
           <>
             <BuySteps current={1} />
@@ -114,14 +103,6 @@ export default function LoginScreen({ embedded = false, initialMode = 'login' }:
               <span style={{ color: 'var(--text2)', fontSize: 13 }}>Pagamento único. Você só paga no terceiro passo.</span>
             </div>
           </>
-        )}
-        {embedded && !signingUp && (
-          <div style={{
-            fontFamily: 'var(--font-head)', fontSize: 24, fontWeight: 700,
-            color: 'var(--text)', letterSpacing: 1, marginBottom: 24
-          }}>
-            ENTRAR NA SUA CONTA
-          </div>
         )}
 
         <input
